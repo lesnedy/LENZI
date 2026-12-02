@@ -6,8 +6,8 @@
 **Huduma:** Boda Boda, Bajaji, Magari
 **Lugha:** Kiswahili (msingi), Kiingereza (pili)
 
-> **Jina:** Msimbo wote umeandikwa kama **LENZI**. Mtumiaji ameita mradi **LEZI**.
-> Uamuzi wa jina rasmi unahitajika kabla ya kuendelea (ona Sehemu J).
+> **Jina:** Jina rasmi ni **LENZI**. Msimbo, UI, metadata na nyaraka zote
+> zinatumia LENZI. Uamuzi umethibitishwa (2026-12-03).
 
 ---
 
@@ -26,7 +26,14 @@
   (haijawekwa kwenye Git; `.env.*` imo kwenye `.gitignore`).
 - `supabase/config.toml`: email signup + confirmations zimewashwa.
 - `supabase/APPLY_ALL.sql` imetengenezwa (migrations 7 zote kwa mpangilio).
+- `docs/APPLY_ALL_REVIEW.md` imeundwa: uchambuzi wa kila operation, destructive
+  changes na uthibitisho wa project.
 - Supabase CLI 3.5.0 imewekwa.
+- Git 2.56.1 imewekwa; repo `main` imeanzishwa, commit `b973f7f` (120 files).
+  `.env.local` haimo kwenye Git.
+- Jina rasmi **LENZI** limethibitishwa; Android label, Flutter web manifest na
+  title zimewekwa LENZI. Technical IDs (`lenzi_mobile`, `tz.lenzi.lenzi_mobile`)
+  hazijabadilishwa.
 
 ### Matokeo ya checks (yametekelezwa kweli)
 | Check | Amri | Matokeo |
@@ -38,6 +45,8 @@
 | Full check | `npm run check` | **success** |
 | Production smoke | `next start` + HTTP | **10/10 routes HTTP 200** |
 | Browser `/ride` | in-app browser | **404 kwa `service_types`** |
+| Flutter analyze | `flutter analyze` | **2 info** (deprecation), exit 1 |
+| Flutter test | `flutter test` | **1/1 passed** |
 
 ### Kizuizi kipya kilichogundulika
 Hosted Supabase (`hzpaxwnswiokkpxurlro`) **haina meza yoyote**:
@@ -46,9 +55,14 @@ Kwa hiyo migrations **hazijatumika** kwenye project hiyo. Web app inaonyesha
 fallback services, lakini booking haiwezi kufanya kazi.
 
 ### Kinachohitajika sasa
-1. **DB password** ya project (au uendeshe `supabase/APPLY_ALL.sql` kwenye SQL editor).
-2. **Fare values** za Boda/Bajaji/Car (J3).
-3. Flutter SDK download inaendelea; `flutter analyze`/`flutter test` zitafuata.
+1. **Thibitisha project `hzpaxwnswiokkpxurlro` ni DEV** kwenye Supabase Dashboard.
+2. **Idhini ya kuapply `supabase/APPLY_ALL.sql`** (hakuna DB password inayohitajika
+   kwenye chat; endesha SQL Editor mwenyewe au toa idhini ya njia salama).
+3. **Fare za production** bado zinahitajika; dev defaults zimeidhinishwa tu.
+4. **Test accounts** hazijaundwa; mpango wa usalama uko kwenye
+   `docs/APPLY_ALL_REVIEW.md`.
+5. Flutter SDK 3.50.1 imewekwa; `flutter analyze` ina info 2 za deprecation,
+   `flutter test` imepita (counter test).
 
 ---
 
@@ -208,11 +222,12 @@ Hakuna `super_admin`; `platform_owner` ndiye msimamizi mkuu, na husajiliwa tu kw
 3. **Hakuna scheduler ya `expire_stale_offers()`.** Offer ikishaisha muda, hakuna
    anayeirudisha kwenye dispatch wala kuweka ride `no_driver_found`.
    Ride inabaki `searching` milele (mpaka abiria afute kughairi).
-4. **Flutter app ni default Flutter counter.** `main.dart` ina "Flutter Demo",
-   `MyHomePage`, counter; `pubspec.yaml` haina Supabase/geo/map deps;
-   Android manifest haina INTERNET/location permissions; `android:label="lenzi_mobile"`.
-5. **Hakuna Git repo / history.** Haiwezekani kufuatilia mabadiliko, rollback, au
-   kuthibitisha "last verified milestone".
+4. **Flutter app bado ni counter scaffold.** Title/AppBar sasa ni **LENZI**,
+   lakini `main.dart` bado ina counter; `pubspec.yaml` haina Supabase/geo/map
+   deps; Android manifest haina INTERNET/location permissions.
+   `android:label` sasa ni **LENZI** (technical package ID haijabadilishwa).
+5. **Git repo sasa imeanzishwa** (`main`, commit `b973f7f`) lakini bado hakuna
+   remote, CI, wala history ya maendeleo ya awali.
 
 > **Iliyorekebishwa:** `supabase/config.toml` email signup/confirmations
 > (ilikuwa `enable_signup = false`); sasa `true`. Hosted auth settings zina
@@ -373,8 +388,8 @@ ya kutumika; hakuna database iliyoguswa.
 | J3 | **Fare values** | Thamani halisi za TZS kwa Boda/Bajaji/Car: base, per_km, per_minute, minimum, waiting/min, cancellation, commission %, rounding |
 | J4 | **DB migrations mpya** | Idhini ya: payment-method validation, offer-expiry scheduler, payout request RPC, refund reversal |
 | J5 | **Auth config** | Idhini ya kubadilisha `supabase/config.toml` email signup/confirmations |
-| J6 | **Git** | Idhini ya `git init` + initial commit (au weka repo) |
-| J7 | **Jina** | LENZI au LEZI? Kama LEZI, renaming ni kazi tofauti |
+| J6 | **Git** | **Imekamilika:** Git 2.56.1 + repo `main` + commit `b973f7f`. |
+| J7 | **Jina** | **Imethibitishwa: LENZI.** Hakuna renaming inayohitajika. |
 | J8 | **Mawasiliano** | Support email/phone halisi, jina la kampuni, namba ya leseni |
 
 ### Mapendekezo yangu (Recommended)
