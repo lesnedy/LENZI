@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Ride-hailing for Chunya, Mbeya. Boda, bajaji and cars with clear fares.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F5F8F6",
-    theme_color: "#087A4B",
+    background_color: "#F4F7F9",
+    theme_color: "#101B2D",
     lang: "sw",
     icons: [
       {

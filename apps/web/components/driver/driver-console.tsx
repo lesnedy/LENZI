@@ -367,7 +367,7 @@ export function DriverConsole() {
   if (!authReady) {
     return (
       <div className="grid min-h-[60vh] place-items-center">
-        <Loader2 className="animate-spin text-leaf" />
+        <Loader2 className="animate-spin text-deep" />
       </div>
     );
   }
@@ -389,14 +389,14 @@ export function DriverConsole() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
                   href="/auth/login"
-                  className="inline-flex h-13 items-center gap-2 rounded-full bg-leaf px-6 text-sm font-bold text-white hover:bg-deep"
+                  className="inline-flex h-13 items-center gap-2 rounded-full bg-leaf px-6 text-sm font-bold text-ink hover:bg-deep hover:text-white"
                 >
                   {t.cta}
                   <ArrowRight size={16} />
                 </Link>
                 <Link
                   href="/support"
-                  className="inline-flex h-13 items-center rounded-full border border-sage-300 bg-white px-6 text-sm font-bold text-ink hover:border-leaf"
+                  className="inline-flex h-13 items-center rounded-full border border-sage-300 bg-white px-6 text-sm font-bold text-ink hover:border-ink"
                 >
                   {t.support}
                 </Link>
@@ -405,7 +405,7 @@ export function DriverConsole() {
             </div>
 
             <div className="rounded-3xl border border-sage-200 bg-white p-6 shadow-soft sm:p-8">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-leaf">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-deep">
                 {t.stepsTitle}
               </p>
               <ol className="mt-5 space-y-5">
@@ -444,7 +444,7 @@ export function DriverConsole() {
       <div className="container-lenzi">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-leaf">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-deep">
               {t.dashboard}
             </p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink">
@@ -620,7 +620,7 @@ export function DriverConsole() {
                   setActionMessage(t.submitted);
                   await loadDriver();
                 }}
-                className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-leaf text-sm font-bold text-white hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-leaf text-sm font-bold text-ink hover:bg-deep hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy === "submit" ? (
                   <Loader2 size={15} className="animate-spin" />
@@ -673,8 +673,8 @@ export function DriverConsole() {
                     className={cn(
                       "grid h-12 w-12 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-50",
                       driver?.availability === "offline"
-                        ? "bg-leaf text-white hover:bg-deep"
-                        : "bg-lime text-ink hover:bg-[#c9f78e]",
+                        ? "bg-leaf text-ink hover:bg-deep hover:text-white"
+                        : "bg-lime text-ink hover:bg-[#A6E23C]",
                     )}
                   >
                     {busy === "availability" ? (
@@ -737,7 +737,7 @@ export function DriverConsole() {
                             type="button"
                             onClick={() => respond(offer, true)}
                             disabled={busy === offer.ride_id}
-                            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-lime text-[12px] font-extrabold text-ink hover:bg-[#c9f78e] disabled:opacity-60"
+                            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-lime text-[12px] font-extrabold text-ink hover:bg-[#A6E23C] disabled:opacity-60"
                           >
                             {busy === offer.ride_id ? (
                               <Loader2 size={13} className="animate-spin" />
@@ -933,7 +933,7 @@ function RideActions({
             type="button"
             onClick={() => onAction("cash")}
             disabled={busy === "cash"}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-leaf text-[13px] font-bold text-white hover:bg-deep disabled:opacity-60"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-leaf text-[13px] font-bold text-ink hover:bg-deep hover:text-white disabled:opacity-60"
           >
             {busy === "cash" ? <Loader2 size={14} className="animate-spin" /> : <Banknote size={14} />}
             {t.confirmCash}
@@ -1167,7 +1167,7 @@ function DocumentUploader({
             </option>
           ))}
         </select>
-        <label className="flex h-10 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-sage-300 bg-white px-3 text-[11px] text-graphite-500 hover:border-leaf">
+        <label className="flex h-10 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-sage-300 bg-white px-3 text-[11px] text-graphite-500 hover:border-ink">
           <Camera size={14} />
           <span className="truncate">{file ? file.name : t.chooseFile}</span>
           <input
@@ -1222,7 +1222,7 @@ function StatusChip({
 function SectionTitle({ index, title, done }: { index: string; title: string; done: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="font-display text-lg italic text-leaf">{index}</span>
+      <span className="font-display text-lg italic text-deep">{index}</span>
       <h2 className="text-sm font-extrabold text-ink">{title}</h2>
       {done && (
         <span className="ml-auto grid h-5 w-5 place-items-center rounded-full bg-leaf/15 text-deep">
@@ -1284,7 +1284,7 @@ function Input({
         {...props}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-xl border border-sage-300 bg-white px-3 text-[12px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-graphite-400 focus:border-leaf"
+        className="h-10 w-full rounded-xl border border-sage-300 bg-white px-3 text-[12px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-graphite-400 focus:border-ink"
       />
     </label>
   );

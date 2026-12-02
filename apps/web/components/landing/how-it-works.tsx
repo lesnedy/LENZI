@@ -9,7 +9,7 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="scroll-mt-24 border-y border-sage-200 bg-[#eef2ee] py-20 md:py-28"
+      className="scroll-mt-24 border-y border-sage-200 bg-[#EDF2F6] py-20 md:py-28"
     >
       <div className="container-lenzi">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -35,7 +35,7 @@ export function HowItWorksSection() {
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="font-display text-[56px] italic leading-none text-ink/15 transition-colors duration-300 group-hover:text-leaf/40">
+                <span className="font-display text-[56px] italic leading-none text-ink/15 transition-colors duration-300 group-hover:text-ink/40">
                   {step.step}
                 </span>
                 <span className="grid h-7 w-7 place-items-center rounded-full border border-ink/15 text-[9px] font-extrabold text-ink/35">

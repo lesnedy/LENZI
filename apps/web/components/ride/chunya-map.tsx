@@ -48,7 +48,7 @@ export function ChunyaMap({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-3xl border border-sage-200 bg-[#eaf0eb]",
+        "relative overflow-hidden rounded-3xl border border-sage-200 bg-[#EDF2F6]",
         className,
       )}
     >
@@ -61,11 +61,11 @@ export function ChunyaMap({
       >
         <defs>
           <pattern id="lenzi-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#d6e2d9" strokeWidth="1" />
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#CBD5E1" strokeWidth="1" />
           </pattern>
           <linearGradient id="lenzi-land" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#f2f7f2" />
-            <stop offset="100%" stopColor="#e4ede6" />
+            <stop offset="0%" stopColor="#F4F7F9" />
+            <stop offset="100%" stopColor="#EDF2F6" />
           </linearGradient>
         </defs>
 
@@ -75,7 +75,7 @@ export function ChunyaMap({
         <path
           d="M -20 290 C 90 250, 140 320, 240 300 S 400 260, 520 300"
           fill="none"
-          stroke="#cfe0e8"
+          stroke="#E2E8F0"
           strokeWidth="16"
           strokeLinecap="round"
           opacity="0.9"
@@ -106,9 +106,9 @@ export function ChunyaMap({
           cx={project({ lat: -8.5333, lng: 33.4167 }).x}
           cy={project({ lat: -8.5333, lng: 33.4167 }).y}
           r="86"
-          fill="#13a86b"
+          fill="#B7F34A"
           fillOpacity="0.06"
-          stroke="#13a86b"
+          stroke="#B7F34A"
           strokeOpacity="0.3"
           strokeDasharray="6 6"
         />
@@ -130,7 +130,7 @@ export function ChunyaMap({
             y1={pickupPoint.y}
             x2={dropoffPoint.x}
             y2={dropoffPoint.y}
-            stroke="#101b17"
+            stroke="#101B2D"
             strokeWidth="2.5"
             strokeDasharray="7 6"
             strokeLinecap="round"
@@ -139,15 +139,15 @@ export function ChunyaMap({
 
         {pickupPoint && (
           <g>
-            <circle cx={pickupPoint.x} cy={pickupPoint.y} r="13" fill="#13a86b" fillOpacity="0.18" />
-            <circle cx={pickupPoint.x} cy={pickupPoint.y} r="6" fill="#13a86b" stroke="#fff" strokeWidth="2.5" />
+            <circle cx={pickupPoint.x} cy={pickupPoint.y} r="13" fill="#B7F34A" fillOpacity="0.18" />
+            <circle cx={pickupPoint.x} cy={pickupPoint.y} r="6" fill="#B7F34A" stroke="#fff" strokeWidth="2.5" />
           </g>
         )}
 
         {dropoffPoint && (
           <g>
-            <circle cx={dropoffPoint.x} cy={dropoffPoint.y} r="13" fill="#101b17" fillOpacity="0.14" />
-            <circle cx={dropoffPoint.x} cy={dropoffPoint.y} r="6" fill="#101b17" stroke="#b8ed76" strokeWidth="2.5" />
+            <circle cx={dropoffPoint.x} cy={dropoffPoint.y} r="13" fill="#101B2D" fillOpacity="0.14" />
+            <circle cx={dropoffPoint.x} cy={dropoffPoint.y} r="6" fill="#101B2D" stroke="#B7F34A" strokeWidth="2.5" />
           </g>
         )}
       </svg>

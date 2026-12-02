@@ -56,7 +56,7 @@ export function SupportForm() {
   if (!ready) {
     return (
       <div className="grid place-items-center rounded-3xl border border-sage-200 bg-white py-16">
-        <Loader2 className="animate-spin text-leaf" />
+        <Loader2 className="animate-spin text-deep" />
       </div>
     );
   }
@@ -94,7 +94,7 @@ export function SupportForm() {
         </p>
         <Link
           href="/auth/login"
-          className="mt-5 inline-flex h-11 items-center rounded-full bg-leaf px-5 text-[12px] font-bold text-white"
+          className="mt-5 inline-flex h-11 items-center rounded-full bg-leaf px-5 text-[12px] font-bold text-ink"
         >
           Sign in
         </Link>
@@ -138,7 +138,7 @@ export function SupportForm() {
             minLength={3}
             maxLength={160}
             placeholder="Short summary"
-            className="h-11 w-full rounded-xl border border-sage-300 bg-white px-3 text-[12px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-graphite-400 focus:border-leaf"
+            className="h-11 w-full rounded-xl border border-sage-300 bg-white px-3 text-[12px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-graphite-400 focus:border-ink"
           />
         </label>
 
@@ -154,7 +154,7 @@ export function SupportForm() {
             maxLength={4000}
             rows={6}
             placeholder="What happened? Include the ride number if you have it."
-            className="w-full rounded-xl border border-sage-300 bg-white px-3 py-2.5 text-[12px] leading-5 text-ink outline-none placeholder:text-graphite-400 focus:border-leaf"
+            className="w-full rounded-xl border border-sage-300 bg-white px-3 py-2.5 text-[12px] leading-5 text-ink outline-none placeholder:text-graphite-400 focus:border-ink"
           />
         </label>
       </div>
@@ -168,7 +168,7 @@ export function SupportForm() {
       <button
         type="submit"
         disabled={busy || subject.trim().length < 3 || description.trim().length < 5}
-        className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-leaf px-5 text-[12px] font-bold text-white hover:bg-deep disabled:opacity-50"
+        className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-leaf px-5 text-[12px] font-bold text-ink hover:bg-deep hover:text-white disabled:opacity-50"
       >
         {busy ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
         Submit ticket

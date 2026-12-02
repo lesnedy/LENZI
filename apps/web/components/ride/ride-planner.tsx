@@ -460,7 +460,7 @@ export function RidePlanner() {
 
         {!authReady ? (
           <div className="mt-10 grid place-items-center rounded-3xl border border-sage-200 bg-white py-24">
-            <Loader2 className="animate-spin text-leaf" />
+            <Loader2 className="animate-spin text-deep" />
           </div>
         ) : ride ? (
           <RideStatusPanel
@@ -480,7 +480,7 @@ export function RidePlanner() {
               <div className="mt-5 space-y-4">
                 <div className="relative rounded-2xl border border-sage-200 bg-sage-50/60 p-4">
                   <div className="flex items-start gap-3">
-                    <span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-leaf/15 text-leaf">
+                    <span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-leaf/15 text-deep">
                       <span className="h-2 w-2 rounded-full bg-leaf" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -503,7 +503,7 @@ export function RidePlanner() {
                       type="button"
                       onClick={useMyLocation}
                       disabled={locating}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sage-300 bg-white px-3 py-2 text-[11px] font-bold text-deep hover:border-leaf"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sage-300 bg-white px-3 py-2 text-[11px] font-bold text-deep hover:border-ink"
                     >
                       {locating ? (
                         <Loader2 size={13} className="animate-spin" />
@@ -591,12 +591,12 @@ export function RidePlanner() {
                 <StepHeader index="03" title={t.paymentTitle} />
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="flex items-start gap-3 rounded-2xl border border-ink bg-white p-4">
-                    <Banknote size={18} className="mt-0.5 text-leaf" />
+                    <Banknote size={18} className="mt-0.5 text-deep" />
                     <div>
                       <p className="text-sm font-bold text-ink">{t.cash}</p>
                       <p className="mt-0.5 text-[11px] leading-4 text-graphite-500">{t.cashNote}</p>
                     </div>
-                    <Check size={16} className="ml-auto text-leaf" />
+                    <Check size={16} className="ml-auto text-deep" />
                   </div>
                   <div className="rounded-2xl border border-dashed border-sage-300 bg-sage-50/60 p-4 opacity-70">
                     <p className="text-sm font-bold text-graphite-500">{t.mobileMoney}</p>
@@ -613,7 +613,7 @@ export function RidePlanner() {
                   value={promo}
                   onChange={(event) => setPromo(event.target.value.toUpperCase())}
                   placeholder={t.promoPlaceholder}
-                  className="h-11 w-full rounded-xl border border-sage-300 bg-white px-3 text-sm font-semibold uppercase tracking-wide text-ink outline-none focus:border-leaf"
+                  className="h-11 w-full rounded-xl border border-sage-300 bg-white px-3 text-sm font-semibold uppercase tracking-wide text-ink outline-none focus:border-ink"
                 />
               </label>
             </section>
@@ -716,7 +716,7 @@ export function RidePlanner() {
                       !dropoffAddress.trim() ||
                       servicesState !== "ready"
                     }
-                    className="mt-5 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-leaf text-sm font-bold text-white transition-all hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mt-5 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-leaf text-sm font-bold text-ink transition-all hover:bg-deep hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {submitting ? (
                       <>
@@ -797,7 +797,7 @@ function RideStatusPanel({
               type="button"
               onClick={onRefresh}
               aria-label={t.refresh}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-sage-300 text-graphite-500 hover:border-leaf hover:text-deep"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-sage-300 text-graphite-500 hover:border-ink hover:text-deep"
             >
               <RefreshCw size={15} />
             </button>
@@ -956,7 +956,7 @@ function RideStatusPanel({
 function StepHeader({ index, title }: { index: string; title: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="font-display text-lg italic text-leaf">{index}</span>
+      <span className="font-display text-lg italic text-deep">{index}</span>
       <h2 className="text-sm font-extrabold tracking-[-0.01em] text-ink">{title}</h2>
       <span className="h-px flex-1 bg-sage-100" />
     </div>

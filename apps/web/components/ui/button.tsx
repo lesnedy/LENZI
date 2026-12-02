@@ -7,12 +7,12 @@ type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-leaf text-white shadow-[0_10px_30px_-12px_rgba(19,168,107,0.8)] hover:bg-deep hover:shadow-[0_16px_36px_-14px_rgba(8,122,75,0.7)]",
+    "bg-leaf text-ink shadow-[0_10px_30px_-12px_rgba(16,27,45,0.35)] hover:bg-deep hover:text-white hover:shadow-[0_16px_36px_-14px_rgba(16,27,45,0.45)]",
   dark: "bg-ink text-white hover:bg-forest-800",
   outline:
-    "border border-stone-300 bg-white/60 text-ink hover:border-forest-500 hover:bg-white",
+    "border border-sage-300 bg-white/60 text-ink hover:border-forest-500 hover:bg-white",
   ghost: "text-ink hover:bg-forest-50",
-  lime: "bg-lime text-ink hover:bg-[#c6f58c]",
+  lime: "bg-lime text-ink hover:bg-[#A6E23C]",
 };
 
 const sizes: Record<Size, string> = {
@@ -22,7 +22,7 @@ const sizes: Record<Size, string> = {
 };
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-bold tracking-[-0.01em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]";
+  "inline-flex items-center justify-center gap-2 rounded-full font-bold tracking-[-0.01em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]";
 
 export function Button({
   variant = "primary",

@@ -57,8 +57,8 @@ export function ChunyaSection() {
         </div>
 
         <div className="relative">
-          <div className="absolute -inset-8 -z-10 rounded-[50px] bg-[radial-gradient(circle_at_70%_30%,rgba(184,237,118,0.15),transparent_60%)]" />
-          <div className="overflow-hidden rounded-[32px] border border-forest-800/30 bg-forest-950 shadow-[0_40px_100px_-45px_rgba(7,25,18,0.7)]">
+          <div className="absolute -inset-8 -z-10 rounded-[50px] bg-[radial-gradient(circle_at_70%_30%,rgba(183,243,74,0.18),transparent_60%)]" />
+          <div className="overflow-hidden rounded-[32px] border border-forest-800/30 bg-forest-950 shadow-[0_40px_100px_-45px_rgba(10,18,32,0.65)]">
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 text-white">
               <div>
                 <p className="text-[12px] font-extrabold">{copy.chunya.mapTitle}</p>
@@ -109,8 +109,8 @@ function MapPanel() {
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
-      <rect width="700" height="540" fill="#0B1F16" />
-      <g stroke="#B8ED76" strokeOpacity="0.09" fill="none">
+      <rect width="700" height="540" fill="#0A1220" />
+      <g stroke="#B7F34A" strokeOpacity="0.09" fill="none">
         {Array.from({ length: 9 }).map((_, i) => (
           <path
             key={i}
@@ -118,7 +118,7 @@ function MapPanel() {
           />
         ))}
       </g>
-      <g fill="#143326">
+      <g fill="#17263D">
         <path d="M58 80h116v84H58z" />
         <path d="M205 55h90v112h-90z" />
         <path d="M340 82h130v72H340z" />
@@ -132,18 +132,18 @@ function MapPanel() {
         <path d="M378 336h120v82H378z" />
         <path d="M534 330h128v94H534z" />
       </g>
-      <g fill="#1C4A34" opacity="0.65">
+      <g fill="#1E3050" opacity="0.65">
         <path d="M30 340h20v110H30z" />
         <path d="M600 110h42v62h-42z" />
         <path d="M250 140h36v30h-36z" />
       </g>
-      <g stroke="#1E4935" strokeWidth="18" strokeLinecap="round">
+      <g stroke="#243A5C" strokeWidth="18" strokeLinecap="round">
         <path d="M-20 183C110 210 200 190 318 166C440 142 510 168 730 205" />
         <path d="M176 -20C190 92 186 220 206 330C224 430 220 490 230 570" />
         <path d="M416 -20C396 110 420 200 446 290C470 380 458 470 478 570" />
         <path d="M-20 438C130 414 250 440 380 464C518 490 610 460 740 438" />
       </g>
-      <g stroke="#2B5A42" strokeWidth="3">
+      <g stroke="#334E78" strokeWidth="3">
         <path d="M-20 183C110 210 200 190 318 166C440 142 510 168 730 205" />
         <path d="M176 -20C190 92 186 220 206 330C224 430 220 490 230 570" />
         <path d="M416 -20C396 110 420 200 446 290C470 380 458 470 478 570" />
@@ -152,9 +152,9 @@ function MapPanel() {
 
       <path
         d="M214 424C258 360 322 340 326 284C330 228 390 212 424 180C458 148 454 120 486 96C520 70 568 82 592 116C614 148 604 196 570 226C536 256 502 262 488 298C474 334 486 368 458 402C430 436 392 448 360 466C344 476 334 464 322 450C300 426 280 446 258 458Z"
-        fill="#B8ED76"
+        fill="#B7F34A"
         fillOpacity="0.1"
-        stroke="#B8ED76"
+        stroke="#B7F34A"
         strokeWidth="2"
         strokeDasharray="7 7"
         strokeLinejoin="round"
@@ -163,47 +163,47 @@ function MapPanel() {
       <path
         d="M150 455C214 424 236 382 302 370C368 358 404 322 430 266C456 210 508 190 576 156"
         fill="none"
-        stroke="#13A86B"
+        stroke="#B7F34A"
         strokeWidth="4"
         strokeLinecap="round"
       />
       <path
         d="M150 455C214 424 236 382 302 370C368 358 404 322 430 266C456 210 508 190 576 156"
         fill="none"
-        stroke="#B8ED76"
+        stroke="#B7F34A"
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeDasharray="1 8"
       />
 
       <g>
-        <circle cx="150" cy="455" r="20" fill="#B8ED76" fillOpacity="0.12" />
-        <circle cx="150" cy="455" r="9" fill="#0B1F16" stroke="#B8ED76" strokeWidth="2" />
-        <circle cx="150" cy="455" r="3" fill="#B8ED76" />
-        <text x="150" y="489" textAnchor="middle" fill="#B8ED76" fontSize="9" fontWeight="800" letterSpacing="1">
+        <circle cx="150" cy="455" r="20" fill="#B7F34A" fillOpacity="0.12" />
+        <circle cx="150" cy="455" r="9" fill="#0A1220" stroke="#B7F34A" strokeWidth="2" />
+        <circle cx="150" cy="455" r="3" fill="#B7F34A" />
+        <text x="150" y="489" textAnchor="middle" fill="#B7F34A" fontSize="9" fontWeight="800" letterSpacing="1">
           CHUNYA MJINI
         </text>
       </g>
       <g>
-        <circle cx="576" cy="156" r="8" fill="#B8ED76" />
-        <circle cx="576" cy="156" r="15" fill="none" stroke="#B8ED76" strokeOpacity="0.35" />
-        <text x="590" y="153" fill="#E3F2E9" fontSize="8" fontWeight="800">
+        <circle cx="576" cy="156" r="8" fill="#B7F34A" />
+        <circle cx="576" cy="156" r="15" fill="none" stroke="#B7F34A" strokeOpacity="0.35" />
+        <text x="590" y="153" fill="#F4F7F9" fontSize="8" fontWeight="800">
           SOKO
         </text>
-        <text x="590" y="166" fill="#8FA99A" fontSize="7">
+        <text x="590" y="166" fill="#94A3B8" fontSize="7">
           Pickup zone
         </text>
       </g>
       <g>
-        <circle cx="430" cy="266" r="4" fill="#B8ED76" />
-        <text x="442" y="270" fill="#D5E5DB" fontSize="8" fontWeight="700">
+        <circle cx="430" cy="266" r="4" fill="#B7F34A" />
+        <text x="442" y="270" fill="#CBD5E1" fontSize="8" fontWeight="700">
           Mbeya Road
         </text>
       </g>
       <g transform="translate(640 280)">
-        <circle r="14" fill="#0B1F16" stroke="#2B5A42" />
-        <path d="M0 -6l5 10H-5z" fill="#B8ED76" />
-        <text x="-2" y="24" textAnchor="middle" fill="#8FA99A" fontSize="7" fontWeight="800">
+        <circle r="14" fill="#0A1220" stroke="#334E78" />
+        <path d="M0 -6l5 10H-5z" fill="#B7F34A" />
+        <text x="-2" y="24" textAnchor="middle" fill="#94A3B8" fontSize="7" fontWeight="800">
           N
         </text>
       </g>

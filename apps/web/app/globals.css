@@ -4,37 +4,45 @@
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-instrument), Georgia, serif;
 
-  --color-ink: #101b17;
-  --color-forest-950: #07110d;
-  --color-forest-900: #0a1a13;
-  --color-forest-800: #0f2a1f;
-  --color-forest-700: #123c2b;
-  --color-forest-600: #0b5c3b;
-  --color-deep: #087a4b;
-  --color-leaf: #13a86b;
-  --color-lime: #b8ed76;
-  --color-mist: #f5f8f6;
+  /* LENZI brand palette */
+  --color-navy: #101b2d;
+  --color-electric: #b7f34a;
+  --color-slate: #64748b;
 
-  --color-graphite-900: #17211d;
-  --color-graphite-700: #2b3833;
-  --color-graphite-500: #68756f;
-  --color-graphite-400: #8b9691;
+  --color-ink: #101b2d;
+  --color-forest-50: #edf2f6;
+  --color-forest-500: #3b5578;
+  --color-forest-600: #2a4066;
+  --color-forest-700: #1e3050;
+  --color-forest-800: #17263d;
+  --color-forest-900: #101b2d;
+  --color-forest-950: #0a1220;
+  --color-deep: #101b2d;
+  --color-leaf: #b7f34a;
+  --color-lime: #b7f34a;
+  --color-mist: #f4f7f9;
 
-  --color-sage-50: #f5f8f6;
-  --color-sage-100: #edf3ef;
-  --color-sage-200: #dce8e1;
-  --color-sage-300: #c5d8cd;
-  --color-sage-400: #94b3a2;
+  --color-graphite-900: #101b2d;
+  --color-graphite-700: #334155;
+  --color-graphite-600: #475569;
+  --color-graphite-500: #64748b;
+  --color-graphite-400: #94a3b8;
 
-  --shadow-soft: 0 24px 70px -30px rgba(11, 42, 29, 0.28);
-  --shadow-float: 0 18px 45px -22px rgba(7, 25, 18, 0.4);
+  --color-sage-50: #f4f7f9;
+  --color-sage-100: #edf2f6;
+  --color-sage-200: #e2e8f0;
+  --color-sage-300: #cbd5e1;
+  --color-sage-400: #94a3b8;
+
+  --shadow-soft: 0 24px 70px -30px rgba(16, 27, 45, 0.22);
+  --shadow-float: 0 18px 45px -22px rgba(16, 27, 45, 0.32);
 
   --radius-4xl: 2rem;
 }
 
 :root {
-  --background: #f5f8f6;
-  --foreground: #101b17;
+  --background: #f4f7f9;
+  --foreground: #101b2d;
 }
 
 * {
@@ -56,8 +64,8 @@ body {
 }
 
 ::selection {
-  background: #b8ed76;
-  color: #101b17;
+  background: #b7f34a;
+  color: #101b2d;
 }
 
 a,
@@ -66,7 +74,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid #13a86b;
+  outline: 2px solid #101b2d;
   outline-offset: 3px;
 }
 
@@ -93,7 +101,7 @@ button {
   background-image: linear-gradient(
     to right,
     transparent,
-    rgba(16, 27, 23, 0.14),
+    rgba(16, 27, 45, 0.14),
     transparent
   );
 }

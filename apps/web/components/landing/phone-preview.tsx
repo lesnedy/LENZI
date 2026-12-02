@@ -41,8 +41,8 @@ export function PhonePreview() {
           {copy.hero.preview}
         </div>
 
-        <div className="rounded-[48px] border border-white/15 bg-[#1a211d] p-[9px] shadow-[0_50px_100px_-35px_rgba(0,0,0,0.9)]">
-          <div className="relative overflow-hidden rounded-[40px] bg-[#e7efe9]">
+        <div className="rounded-[48px] border border-white/15 bg-[#101B2D] p-[9px] shadow-[0_50px_100px_-35px_rgba(0,0,0,0.9)]">
+          <div className="relative overflow-hidden rounded-[40px] bg-[#EDF2F6]">
             <div className="relative h-[666px] overflow-hidden">
               <MapArtwork />
 
@@ -79,7 +79,7 @@ export function PhonePreview() {
                   </div>
                 </div>
 
-                <div className="mt-3 flex h-11 items-center gap-2.5 rounded-2xl border border-white/70 bg-white px-3.5 shadow-[0_12px_30px_-16px_rgba(16,27,23,0.4)]">
+                <div className="mt-3 flex h-11 items-center gap-2.5 rounded-2xl border border-white/70 bg-white px-3.5 shadow-[0_12px_30px_-16px_rgba(16,27,45,0.35)]">
                   <Search size={15} className="text-graphite-400" />
                   <span className="text-[11px] font-semibold text-graphite-400">
                     {copy.hero.search}
@@ -92,7 +92,7 @@ export function PhonePreview() {
               </div>
 
               <div className="absolute inset-x-0 bottom-0 z-20">
-                <div className="rounded-t-[32px] border border-white/80 bg-white px-5 pb-5 pt-3 shadow-[0_-20px_50px_-30px_rgba(16,27,23,0.3)]">
+                <div className="rounded-t-[32px] border border-white/80 bg-white px-5 pb-5 pt-3 shadow-[0_-20px_50px_-30px_rgba(16,27,45,0.25)]">
                   <div className="mx-auto h-1 w-9 rounded-full bg-sage-300" />
 
                   <div className="mt-4 flex items-center justify-between">
@@ -200,9 +200,9 @@ function MapArtwork() {
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
-      <rect width="360" height="666" fill="#E5EEE8" />
+      <rect width="360" height="666" fill="#EDF2F6" />
 
-      <g fill="#D4E3D9">
+      <g fill="#E2E8F0">
         <path d="M8 42h96v62H8z" />
         <path d="M126 30h72v86h-72z" />
         <path d="M222 22h118v72H222z" />
@@ -226,7 +226,7 @@ function MapArtwork() {
         <path d="M260 560h90v72h-90z" />
       </g>
 
-      <g fill="#BFD5C5">
+      <g fill="#CBD5E1">
         <path d="M4 284h44v66H4z" />
         <path d="M210 170h34v34h-34z" />
         <path d="M296 198h28v26h-28z" />
@@ -234,7 +234,7 @@ function MapArtwork() {
         <path d="M4 398h26v100H4z" />
       </g>
 
-      <g stroke="#F7FAF8" strokeLinecap="round">
+      <g stroke="#FFFFFF" strokeLinecap="round">
         <path d="M-20 112C60 128 90 122 150 102C220 80 280 84 390 120" strokeWidth="22" />
         <path d="M100 -20C110 70 100 150 132 220C166 294 156 360 130 440C108 510 118 590 140 690" strokeWidth="18" />
         <path d="M-10 308C70 290 120 300 200 320C278 340 310 360 380 352" strokeWidth="16" />
@@ -248,7 +248,7 @@ function MapArtwork() {
         <path d="M-5 296C70 280 150 292 230 318" strokeDasharray="4 7" />
       </g>
 
-      <g fill="#8AA596" fontSize="6.2" fontWeight="700" letterSpacing="1.1">
+      <g fill="#64748B" fontSize="6.2" fontWeight="700" letterSpacing="1.1">
         <text x="20" y="92">CHUNYA MJINI</text>
         <text x="146" y="212" transform="rotate(78 146 212)">NJIA YA SOKO</text>
         <text x="262" y="294" transform="rotate(-16 262 294)">MBEYA ROAD</text>
@@ -256,16 +256,16 @@ function MapArtwork() {
         <text x="152" y="590" transform="rotate(80 152 590)">CHUNYA — LUPA</text>
       </g>
 
-      <circle cx="54" cy="298" r="10" fill="#DDEBE1" />
-      <circle cx="52" cy="296" r="3" fill="#8AA596" />
-      <text x="41" y="316" fill="#7B9586" fontSize="6" fontWeight="700">
+      <circle cx="54" cy="298" r="10" fill="#E2E8F0" />
+      <circle cx="52" cy="296" r="3" fill="#64748B" />
+      <text x="41" y="316" fill="#64748B" fontSize="6" fontWeight="700">
         Soko
       </text>
 
       <path
         d="M88 565C126 532 130 493 166 472C214 442 194 400 214 360C232 324 268 310 282 272C296 234 274 204 282 174"
         fill="none"
-        stroke="#0A3523"
+        stroke="#17263D"
         strokeOpacity="0.12"
         strokeWidth="14"
         strokeLinecap="round"
@@ -274,7 +274,7 @@ function MapArtwork() {
         className="route-line"
         d="M88 565C126 532 130 493 166 472C214 442 194 400 214 360C232 324 268 310 282 272C296 234 274 204 282 174"
         fill="none"
-        stroke="#13A86B"
+        stroke="#B7F34A"
         strokeWidth="5.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -282,7 +282,7 @@ function MapArtwork() {
       <path
         d="M88 565C126 532 130 493 166 472C214 442 194 400 214 360C232 324 268 310 282 272C296 234 274 204 282 174"
         fill="none"
-        stroke="#B8ED76"
+        stroke="#B7F34A"
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeDasharray="1 9"
@@ -290,20 +290,20 @@ function MapArtwork() {
 
       <g>
         <circle cx="88" cy="565" r="13" fill="#FFFFFF" />
-        <circle cx="88" cy="565" r="8" fill="#101B17" />
-        <circle cx="88" cy="565" r="3" fill="#B8ED76" />
+        <circle cx="88" cy="565" r="8" fill="#101B2D" />
+        <circle cx="88" cy="565" r="3" fill="#B7F34A" />
       </g>
 
       <g>
-        <circle cx="282" cy="174" r="18" fill="#13A86B" fillOpacity="0.15" className="animate-soft-pulse" />
-        <circle cx="282" cy="174" r="11" fill="#101B17" />
-        <circle cx="282" cy="174" r="4" fill="#B8ED76" />
+        <circle cx="282" cy="174" r="18" fill="#B7F34A" fillOpacity="0.15" className="animate-soft-pulse" />
+        <circle cx="282" cy="174" r="11" fill="#101B2D" />
+        <circle cx="282" cy="174" r="4" fill="#B7F34A" />
       </g>
 
       <g transform="translate(327 218)">
         <circle r="12" fill="#FFFFFF" fillOpacity="0.9" />
-        <path d="M0 -6l4 8h-8z" fill="#101B17" />
-        <text x="-2.5" y="18" fontSize="5" fontWeight="800" fill="#68756F">
+        <path d="M0 -6l4 8h-8z" fill="#101B2D" />
+        <text x="-2.5" y="18" fontSize="5" fontWeight="800" fill="#64748B">
           N
         </text>
       </g>

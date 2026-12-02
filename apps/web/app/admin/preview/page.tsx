@@ -48,7 +48,7 @@ export default function AdminPreviewPage() {
           </div>
           <Link
             href="/admin"
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-sage-300 bg-white px-5 text-[12px] font-bold text-ink hover:border-leaf"
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-sage-300 bg-white px-5 text-[12px] font-bold text-ink hover:border-ink"
           >
             <ArrowLeft size={14} />
             Real administrator console
@@ -146,7 +146,7 @@ export default function AdminPreviewPage() {
             </div>
             <Link
               href="/admin"
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-lime px-5 text-[12px] font-bold text-ink hover:bg-[#c9f78e]"
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-lime px-5 text-[12px] font-bold text-ink hover:bg-[#A6E23C]"
             >
               Open admin console
               <ArrowUpRight size={14} />

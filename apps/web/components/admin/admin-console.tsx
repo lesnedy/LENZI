@@ -319,7 +319,7 @@ export function AdminConsole() {
   if (state === "loading") {
     return (
       <div className="grid min-h-[60vh] place-items-center">
-        <Loader2 className="animate-spin text-leaf" />
+        <Loader2 className="animate-spin text-deep" />
       </div>
     );
   }
@@ -381,7 +381,7 @@ export function AdminConsole() {
       <div className="container-lenzi">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-leaf">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-deep">
               {t.ownerConsole}
             </p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em] text-ink">
@@ -410,7 +410,7 @@ export function AdminConsole() {
               type="button"
               onClick={() => void loadAll()}
               disabled={refreshing}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-sage-300 bg-white px-4 text-[12px] font-bold text-graphite-600 hover:border-leaf"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-sage-300 bg-white px-4 text-[12px] font-bold text-graphite-600 hover:border-ink"
             >
               {refreshing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
               {t.refresh}
@@ -788,7 +788,7 @@ function DriversTab({
                     setReasons((current) => ({ ...current, [driver.user_id]: event.target.value }))
                   }
                   placeholder={t.reasonPlaceholder}
-                  className="mt-3 h-9 w-full rounded-lg border border-sage-200 bg-sage-50/60 px-3 text-[11px] text-ink outline-none focus:border-leaf"
+                  className="mt-3 h-9 w-full rounded-lg border border-sage-200 bg-sage-50/60 px-3 text-[11px] text-ink outline-none focus:border-ink"
                 />
               )}
             </div>
@@ -969,19 +969,19 @@ function PricingTab({
         <h2 className="text-sm font-extrabold text-ink">{t.pricingRules}</h2>
         <ul className="mt-4 space-y-3 text-[12px] leading-5 text-graphite-500">
           <li className="flex gap-2">
-            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-leaf" />
+            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-deep" />
             {t.rule1}
           </li>
           <li className="flex gap-2">
-            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-leaf" />
+            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-deep" />
             {t.rule2}
           </li>
           <li className="flex gap-2">
-            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-leaf" />
+            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-deep" />
             {t.rule3}
           </li>
           <li className="flex gap-2">
-            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-leaf" />
+            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-deep" />
             {t.rule4}
           </li>
         </ul>
@@ -1271,7 +1271,7 @@ function MoneyInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder="0"
-        className="h-10 w-full rounded-xl border border-sage-300 bg-white px-3 text-[12px] font-semibold text-ink outline-none focus:border-leaf"
+        className="h-10 w-full rounded-xl border border-sage-300 bg-white px-3 text-[12px] font-semibold text-ink outline-none focus:border-ink"
       />
     </label>
   );

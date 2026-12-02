@@ -10,8 +10,9 @@ export function Logo({
   compact?: boolean;
   className?: string;
 }) {
-  const ink = tone === "light" ? "#FFFFFF" : "#101B17";
-  const tile = tone === "light" ? "#13A86B" : "#087A4B";
+  const ink = tone === "light" ? "#FFFFFF" : "#101B2D";
+  const tile = tone === "light" ? "#B7F34A" : "#101B2D";
+  const mark = tone === "light" ? "#101B2D" : "#B7F34A";
 
   return (
     <Link
@@ -30,12 +31,12 @@ export function Logo({
         <rect width="40" height="40" rx="12" fill={tile} />
         <path
           d="M11.5 29.5V14.2C11.5 12.7 12.7 11.5 14.2 11.5H23"
-          stroke="#B8ED76"
+          stroke={mark}
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <circle cx="29.5" cy="11.5" r="3.2" fill="#B8ED76" />
-        <circle cx="11.5" cy="29.5" r="2.2" fill={tone === "light" ? "#101B17" : "#FFFFFF"} />
+        <circle cx="29.5" cy="11.5" r="3.2" fill={mark} />
+        <circle cx="11.5" cy="29.5" r="2.2" fill={mark} />
       </svg>
       {!compact && (
         <span

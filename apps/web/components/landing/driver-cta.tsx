@@ -37,7 +37,7 @@ export function DriverCtaSection() {
           <p className="mt-4 text-[10px] text-ink/45">{copy.driver.note}</p>
         </div>
 
-        <div className="relative z-10 rounded-[28px] border border-ink/10 bg-[#d3f5a2]/60 p-6 backdrop-blur-sm sm:p-8">
+        <div className="relative z-10 rounded-[28px] border border-ink/10 bg-[#B7F34A]/60 p-6 backdrop-blur-sm sm:p-8">
           <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-ink/40">
             Driver standards
           </p>

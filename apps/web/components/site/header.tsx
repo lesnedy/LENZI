@@ -45,7 +45,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" })
             : "text-white",
           scrolled
             ? light
-              ? "bg-mist/95 shadow-[0_8px_30px_-24px_rgba(11,42,29,0.5)]"
+              ? "bg-mist/95 shadow-[0_8px_30px_-24px_rgba(16,27,45,0.3)]"
               : "bg-forest-950/90 shadow-[0_8px_30px_-20px_rgba(0,0,0,0.7)] backdrop-blur-xl"
             : "bg-transparent",
         )}
@@ -93,7 +93,7 @@ export function SiteHeader({ variant = "dark" }: { variant?: "dark" | "light" })
                 "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-all active:scale-[0.98]",
                 light
                   ? "bg-ink text-white hover:bg-forest-800"
-                  : "bg-lime text-ink hover:bg-[#c9f78e]",
+                  : "bg-lime text-ink hover:bg-[#A6E23C]",
               )}
             >
               {copy.nav.book}

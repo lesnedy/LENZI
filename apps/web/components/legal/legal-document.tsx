@@ -18,7 +18,7 @@ export function LegalDocument({
     <PageShell>
       <div className="py-10 sm:py-14">
         <div className="mx-auto max-w-3xl">
-          <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-leaf">
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-deep">
             {eyebrow}
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-[-0.035em] text-ink sm:text-[42px] sm:leading-[1.05]">

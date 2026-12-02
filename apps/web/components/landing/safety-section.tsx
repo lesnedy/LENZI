@@ -12,7 +12,7 @@ export function SafetySection() {
       id="safety"
       className="relative scroll-mt-24 overflow-hidden bg-forest-950 py-20 text-white md:py-28"
     >
-      <div className="pointer-events-none absolute right-0 top-0 h-[620px] w-[620px] translate-x-1/3 -translate-y-1/4 rounded-full bg-[radial-gradient(circle,rgba(19,168,107,0.18),transparent_65%)]" />
+      <div className="pointer-events-none absolute right-0 top-0 h-[620px] w-[620px] translate-x-1/3 -translate-y-1/4 rounded-full bg-[radial-gradient(circle,rgba(183,243,74,0.16),transparent_65%)]" />
       <div className="container-lenzi relative grid gap-14 lg:grid-cols-[0.88fr_1.12fr] lg:gap-20">
         <div>
           <span className="inline-flex items-center gap-3 text-[10px] font-extrabold uppercase tracking-[0.2em] text-lime">

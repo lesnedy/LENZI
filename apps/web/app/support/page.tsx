@@ -44,7 +44,7 @@ export default function SupportPage() {
       <div className="py-10 sm:py-14">
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-sage-300 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-graphite-500">
-            <MessageCircle size={12} className="text-leaf" />
+            <MessageCircle size={12} className="text-deep" />
             LENZI support
           </span>
           <h1 className="mt-4 text-3xl font-extrabold tracking-[-0.035em] text-ink sm:text-[42px] sm:leading-[1.05]">

@@ -11,8 +11,8 @@ export function Hero() {
   return (
     <section className="relative isolate overflow-hidden bg-forest-950 pb-16 pt-[76px] text-white lg:pb-24">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -right-[18%] top-[-20%] h-[900px] w-[900px] rounded-full bg-[radial-gradient(circle,rgba(19,168,107,0.24)_0%,rgba(19,168,107,0.05)_42%,transparent_68%)]" />
-        <div className="absolute bottom-[-30%] left-[-10%] h-[600px] w-[600px] rounded-full bg-[radial-gradient(circle,rgba(184,237,118,0.08)_0%,transparent_65%)]" />
+        <div className="absolute -right-[18%] top-[-20%] h-[900px] w-[900px] rounded-full bg-[radial-gradient(circle,rgba(183,243,74,0.18)_0%,rgba(183,243,74,0.05)_42%,transparent_68%)]" />
+        <div className="absolute bottom-[-30%] left-[-10%] h-[600px] w-[600px] rounded-full bg-[radial-gradient(circle,rgba(183,243,74,0.08)_0%,transparent_65%)]" />
         <div className="hero-noise absolute inset-0 opacity-[0.045] mix-blend-soft-light" />
         <svg
           aria-hidden="true"
@@ -32,7 +32,7 @@ export function Hero() {
             <path
               key={path}
               d={path}
-              stroke="#B8ED76"
+              stroke="#B7F34A"
               strokeOpacity={0.3 + index * 0.025}
               strokeWidth="1.2"
             />

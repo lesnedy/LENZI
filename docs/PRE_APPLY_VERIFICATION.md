@@ -18,7 +18,9 @@ Official product name: **LENZI**. Technical identifiers (`lenzi_mobile`,
 |---|---|---|
 | Project reference | HTTP response header `sb-project-ref` from `https://hzpaxwnswiokkpxurlro.supabase.co/auth/v1/settings` | **`hzpaxwnswiokkpxurlro`** |
 | API reachability | `GET /auth/v1/health` | `200`, GoTrue `v2.199.0` |
-| Database state | `GET /rest/v1/service_types` | `404` / `PGRST205` — table absent, project schema not applied |
+| Database state | `GET /rest/v1/service_types?select=code` | `404` / `PGRST205` — table absent, project schema not applied |
+| Other tables | `profiles`, `rides`, `fare_rules`, `platform_settings`, `operating_areas` | all `404` / `PGRST205` — none exist |
+| Storage | `GET /storage/v1/bucket` | `200` / `[]` — no buckets configured |
 | Email auth | `GET /auth/v1/settings` | `email: true`, `disable_signup: false`, `mailer_autoconfirm: false` |
 | Phone auth | same | `phone: false` |
 | Anonymous auth | same | `anonymous_users: false` |
@@ -27,8 +29,8 @@ Official product name: **LENZI**. Technical identifiers (`lenzi_mobile`,
 
 | Item | Status | Reason |
 |---|---|---|
-| Project display name | **Unverified** | Requires Supabase Management API or Dashboard |
-| Organization | **Unverified** | No `SUPABASE_ACCESS_TOKEN`, no `~/.supabase/access-token` |
+| Project display name | **Unverified** | Not exposed by any public endpoint; Management API returns `401` without a token |
+| Organization | **Unverified** | `api.supabase.com/v1/organizations` returns `401` without a token |
 | Environment label (DEV/PROD) | **Unverified** | Not stored in the repository; no Management API access |
 
 Additional evidence:
@@ -40,12 +42,20 @@ Additional evidence:
 - `supabase/.temp/project-ref` does not exist; the CLI is **not linked** to a
   hosted project.
 - `supabase projects list` fails with `AccessTokenRequiredError`.
+- No `SUPABASE_*` environment variables are set. `~/.supabase` contains only
+  `telemetry.json`; there is no `access-token` file.
+- `GET https://api.supabase.com/v1/projects/hzpaxwnswiokkpxurlro` returns
+  `401 Unauthorized` without a personal access token.
+- DNS resolves the project hostname to Cloudflare addresses; it does not reveal
+  a project or organization name.
 
 ### Classification
 
-The project is **empty and reachable**, which is consistent with a fresh
-development project, but **empty does not prove DEV**. It could be a production
-project before setup. Therefore the environment is classified as
+Supabase does not attach a built-in `DEV`/`PROD` label to a project. The
+classification is organizational, so it must come from the Dashboard or the
+account owner. The project is **empty and reachable**, which is consistent with
+a fresh development project, but **empty does not prove DEV**. It could be a
+production project before setup. Therefore the environment is classified as
 **UNCONFIRMED — do not treat as DEV until confirmed in the Supabase Dashboard**.
 
 ---
@@ -497,6 +507,9 @@ Side effects:
 - `docs/PRE_APPLY_VERIFICATION.md` — this report.
 - LENZI branding applied to Android label, Flutter web manifest/title, app
   title, `pubspec.yaml` description and mobile README.
+- LENZI palette applied to the web design tokens and illustrations:
+  Navy `#101B2D`, Electric Lime `#B7F34A`, White `#FFFFFF`, Slate `#64748B`,
+  Light background `#F4F7F9`.
 - Git repository on `main`; `apps/web/.env.local` ignored.
 
 ### 6.3 Checks

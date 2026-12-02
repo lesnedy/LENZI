@@ -7,8 +7,8 @@ import { VehicleArt } from "./vehicle-art";
 
 const artTypes = ["boda", "bajaji", "car"] as const;
 const backgrounds = [
-  "bg-[#f0ece3]",
-  "bg-[#e3ede6]",
+  "bg-[#F4F7F9]",
+  "bg-[#EDF2F6]",
   "bg-[#e7edf0]",
 ];
 
@@ -43,12 +43,12 @@ export function VehiclesSection() {
           {copy.vehicles.items.map((vehicle, index) => (
             <article
               key={vehicle.name}
-              className="group overflow-hidden rounded-[28px] border border-sage-200/80 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_70px_-40px_rgba(11,42,29,0.4)]"
+              className="group overflow-hidden rounded-[28px] border border-sage-200/80 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_70px_-40px_rgba(16,27,45,0.32)]"
             >
               <div
                 className={`relative flex h-[220px] items-center justify-center overflow-hidden ${backgrounds[index]}`}
               >
-                <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(to_right,rgba(16,27,23,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,27,23,0.06)_1px,transparent_1px)] [background-size:32px_32px]" />
+                <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(to_right,rgba(16,27,45,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(16,27,45,0.06)_1px,transparent_1px)] [background-size:32px_32px]" />
                 <span className="absolute left-5 top-5 font-display text-[15px] italic text-ink/30">
                   {vehicle.number}
                 </span>

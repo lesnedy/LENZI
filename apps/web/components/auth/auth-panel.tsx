@@ -257,7 +257,7 @@ export function AuthPanel({ initialMode = "signin" }: { initialMode?: Mode }) {
           </div>
 
           <div className="mt-10 lg:mt-0">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-leaf">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-deep">
               {t.eyebrow}
             </p>
             <h1 className="mt-3 text-3xl font-extrabold tracking-[-0.03em] text-ink sm:text-[34px]">
@@ -385,7 +385,7 @@ export function AuthPanel({ initialMode = "signin" }: { initialMode?: Mode }) {
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-leaf text-sm font-bold text-white transition-all hover:bg-deep active:scale-[0.99] disabled:opacity-60"
+              className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-leaf text-sm font-bold text-ink transition-all hover:bg-deep hover:text-white active:scale-[0.99] disabled:opacity-60"
             >
               {busy ? (
                 <>
@@ -456,7 +456,7 @@ function Field({
           {...props}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          className="h-12 w-full rounded-xl border border-sage-300 bg-white pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-graphite-400 focus:border-leaf focus:ring-2 focus:ring-leaf/20"
+          className="h-12 w-full rounded-xl border border-sage-300 bg-white pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-graphite-400 focus:border-ink focus:ring-2 focus:ring-ink/20"
         />
       </span>
     </label>
