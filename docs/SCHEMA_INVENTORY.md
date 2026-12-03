@@ -329,19 +329,24 @@ Dev fares (approved for testing, not published):
 | Passengers only own profiles/rides | `profiles_select_own_or_owner`, `profiles_update_own_or_owner`, `rides_select_participant` |
 | Drivers only authorized profiles/rides/earnings | driver/vehicle/document/offer/earning policies; `is_ride_participant`; assignment checks |
 | Only admins manage drivers/fares/areas/settings | owner-only policies on `driver_profiles`, `fare_rules`, `operating_areas`, `platform_settings`; audited admin RPCs |
-| Drivers verified before accepting | `accept_ride_offer` checks approved + online; `set_driver_availability` checks approved vehicle and consent; `validate_ride_driver_assignment` re-checks at assignment |
+| Drivers verified before accepting | `accept_ride_offer` checks approved + online; `set_driver_availability` checks approved vehicle and consent; `validate_ride_driver_assignment` re-checks the active account, approved driver, approved active vehicle and matching vehicle category at assignment |
 | Users cannot modify privileged roles | `protect_profile_fields`; `handle_new_user` accepts only driver/passenger; `protect_driver_fields` blocks self-approval |
 | Service-role key never in browser | `apps/web/.env.local` contains only the publishable key; service-role functions are server-side |
 | Fare calculations server-side | `quote_ride` computes distance/duration/fare/minimum/rounding; `request_ride` recomputes and stores the server quote; `complete_ride` computes wait charge from timestamps |
 | Payment amounts server-side | `complete_ride` inserts the payment from the server-calculated final fare; `confirm_cash_payment` updates that record; `settle_payment` is service-role only |
 | Payment method allow-list | new `validate_ride_payment_method` trigger checks `payments.enabled_methods` |
 | Owner bootstrap race | advisory transaction lock plus both-owner-label check |
+| RLS helper resolution | `USAGE` on schema `private` granted to `anon` and `authenticated`; each helper still has its own `EXECUTE` grant |
+| Trigger-function exposure | `EXECUTE` revoked from `PUBLIC`/`anon`/`authenticated` on all trigger functions |
 
 ### Residual security/functional gaps
 
 1. `admin_refund_payment` updates `payments` but does not reverse
-   `driver_earnings` or handle already-paid `payouts`. This needs a product
-   decision before production.
+   `driver_earnings` or handle already-paid `payouts`. `admin_review_payout`
+   only changes payout status; it does not allocate specific earnings rows or
+   move `driver_earnings` to `paid`/`reversed`. The same available earnings can
+   therefore be counted in more than one payout until this is modelled. This
+   needs a product decision before production.
 2. `expire_stale_offers()` has no scheduler. Rides can remain `searching`
    until the next call; a cron/edge function is required.
 3. `ride_locations` accepts driver-supplied GPS points; device trust is outside
@@ -392,8 +397,8 @@ Dev fares (approved for testing, not published):
   overwrite names/descriptions on a non-empty database.
 - `storage.buckets` uses `ON CONFLICT (id) DO UPDATE`, which can change bucket
   visibility and limits.
-- `APPLY_ALL.sql` has no `BEGIN`/`COMMIT` wrapper. Use `supabase db push` or
-  wrap execution in a transaction after confirming the SQL Editor behavior.
+- `APPLY_ALL.sql` is wrapped in `BEGIN`/`COMMIT`. Apply it in one session, or
+  use `supabase db push --remote`, which applies one migration at a time.
 - `CREATE EXTENSION postgis` / `pgcrypto` requires elevated privileges;
   Supabase's `postgres` role can install them.
 
@@ -431,11 +436,13 @@ Preferred, ordered CLI path:
 
 ```powershell
 supabase link --project-ref hzpaxwnswiokkpxurlro
-supabase db push
+supabase db push --remote --dry-run
+supabase db push --remote
 ```
 
-`supabase db push` applies all pending migration files in filename order. It
-requires a Supabase access token and database credentials.
+`--remote` is required in CLI 3.x, which otherwise targets the local database.
+`--dry-run` lists pending migrations without applying them. The real push
+applies all pending files in filename order and records their versions.
 
 SQL Editor path, only if the CLI is unavailable:
 

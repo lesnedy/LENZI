@@ -4,8 +4,8 @@
 > `supabase/APPLY_ALL.sql`. No SQL in this file has been executed against any
 > Supabase project. No tables, auth users, fares or policies were created.
 
-> **Phase 2 addendum (2026-12-03):** two later migrations are prepared but are
-> not part of `APPLY_ALL.sql`:
+> **Phase 2 addendum (2026-12-03):** the regenerated `APPLY_ALL.sql` includes
+> all nine migrations, including
 > `20261203120000_super_admin_role.sql` and
 > `20261203120100_platform_reconciliation.sql`. They add `complaints`,
 > `ride_locations`, five compatibility views, a nullable
@@ -20,9 +20,9 @@
 |---|---:|
 | Source | `supabase/APPLY_ALL.sql` |
 | Generated from | **9** files in `supabase/migrations/` (filename order) |
-| Total lines | 4,524 |
-| Non-empty lines | 4,012 |
-| Size | 167,657 bytes |
+| Total lines | 4,549 |
+| Non-empty lines | 4,035 |
+| Size | 169,318 bytes |
 | Transaction wrapper | **`BEGIN; ... COMMIT;`** |
 | Base tables (migrations 1–7) | 26 |
 | Phase 2 tables (migrations 8–9) | 2 (`complaints`, `ride_locations`) |
@@ -161,6 +161,11 @@ default; plain PostgreSQL may not.
   `protect_driver_fields`, `protect_vehicle_fields` and
   `bootstrap_platform_owner` with hardened versions.
 - Adds 3 new functions, 5 policies, 7 indexes and 5 triggers.
+- Grants `USAGE` on schema `private` to `anon`/`authenticated` so RLS and
+  storage policies can call the helper functions, while function `EXECUTE`
+  remains individually granted.
+- Revokes `EXECUTE` from `PUBLIC`, `anon` and `authenticated` on all trigger
+  functions.
 - No data is deleted or truncated.
 
 Full post-Phase-2 inventory: `docs/SCHEMA_INVENTORY.md`.
@@ -377,9 +382,9 @@ Lookup/performance indexes:
 
 The regenerated `APPLY_ALL.sql` is wrapped in `BEGIN; ... COMMIT;`, so a
 failure rolls back the whole script when it is executed in one session. The
-preferred path remains `supabase db push`, which applies each migration file in
-filename order. If the SQL Editor splits statements into separate transactions,
-stop and use the CLI instead.
+preferred path remains `supabase db push --remote`, which applies each migration
+file in filename order. If the SQL Editor splits statements into separate
+transactions, stop and use the CLI instead.
 
 The Phase 2 files are also included in the regenerated `APPLY_ALL.sql`.
 `ALTER TYPE ... ADD VALUE` is inside the transaction; the script only compares
@@ -389,6 +394,33 @@ the new label as text, so it does not use the new enum value before commit.
 
 `CREATE EXTENSION postgis` / `pgcrypto` may require elevated privileges.
 Supabase's `postgres` role can install them; a restricted role may not.
+
+### 4.6 `APPLY_ALL.sql` vs `supabase db push` — overlap and double application
+
+These are two alternative delivery paths for the **same** nine migrations, not
+two independent change sets.
+
+| Question | Answer |
+|---|---|
+| Does `supabase db push` read `APPLY_ALL.sql`? | **No.** It only reads `supabase/migrations/*.sql`. `APPLY_ALL.sql` is outside that directory. |
+| Does `APPLY_ALL.sql` record migration versions? | **No.** A manual SQL Editor run does not write to `supabase_migrations.schema_migrations`. |
+| Can both paths apply the same DDL? | **Yes.** They contain the same statements, so using both applies them twice. |
+| Will the second run create duplicate rows? | Not normally. Seeds use `ON CONFLICT`, the profile backfill uses `ON CONFLICT DO NOTHING`, and the tables are guarded by `IF NOT EXISTS`. |
+| Is the second run guaranteed harmless? | **No.** It re-runs seed upserts (which can overwrite edited names/centre), replaces functions/views/policies/triggers, and resets grants. Treat it as a repeat DDL application, not a no-op. |
+| Does `db push` target the hosted project automatically? | **No, not in CLI 3.x.** It targets the local database by default; pass `--remote` (or `--remote=<ref>`). |
+
+**Recommended rule:** choose exactly one path.
+
+- **CLI path:** `supabase link --project-ref hzpaxwnswiokkpxurlro`, review with
+  `supabase db push --remote --dry-run`, then `supabase db push --remote`.
+  This records all nine versions and future pushes apply only new files.
+- **SQL Editor path:** run `APPLY_ALL.sql` once and do not run `db push` after
+  it. If CLI history is needed later, record the nine versions with
+  `supabase migration repair --status applied <version>` (a database write
+  requiring separate approval) before using `db push` again.
+
+Never use `db push --include-all` after a manual apply: it explicitly forces
+every migration not present in the history table to run again.
 
 ---
 

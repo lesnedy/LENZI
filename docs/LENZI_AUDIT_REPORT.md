@@ -25,7 +25,8 @@
 - `apps/web/.env.local` imeundwa na URL + publishable key ya hosted Supabase
   (haijawekwa kwenye Git; `.env.*` imo kwenye `.gitignore`).
 - `supabase/config.toml`: email signup + confirmations zimewashwa.
-- `supabase/APPLY_ALL.sql` imetengenezwa (migrations 7 zote kwa mpangilio).
+- `supabase/APPLY_ALL.sql` imetengenezwa (migrations 9 zote kwa mpangilio,
+  ndani ya transaction moja).
 - `docs/APPLY_ALL_REVIEW.md` imeundwa: uchambuzi wa kila operation, destructive
   changes na uthibitisho wa project.
 - Supabase CLI 3.5.0 imewekwa.
@@ -74,8 +75,8 @@ Mradi ulifikia hatua ya **msingi imara wa backend + web app**, lakini **haujafik
 kwa hiyo mfumo **hauwezi kutoa bei wala kupokea safari** mara moja.
 
 ### Mahali maendeleo yalipoishia (last code milestone)
-1. Migrations 7 za Supabase zimekamilika: schema (meza 26), RLS, ride engine, admin RPCs,
-   storage (buckets 4), reference data.
+1. Migrations 9 za Supabase zimekamilika: schema (meza 28), RLS, ride engine,
+   admin RPCs, storage (buckets 4), reference data na reconciliation.
 2. Web app (Next.js) ina kurasa za: landing, `/ride` (abiria), `/driver` (dereva),
    `/admin` (mmiliki), `/auth/login`, `/support`, `/legal/*`, `/admin/preview`.
 3. Shared package ina types, pricing, ride-state, formatting + unit tests 18.
@@ -115,7 +116,7 @@ Kwa hiyo ripoti hii inatokana na **uchambuzi wa msimbo kwa kina**, si matokeo ya
 - **Server-authoritative pricing:** bei na umbali huhesabiwa DB (`quote_ride`), si client.
 - **Atomic matching:** `ride_offers` + TTL + `FOR UPDATE` locks.
 - **Ride state machine:** trigger `validate_ride_status_transition`.
-- **RLS on 26 tables** + column-level guards (`protect_profile_fields`, n.k.).
+- **RLS on 28 tables** + column-level guards (`protect_profile_fields`, n.k.).
 - **Audit logs** kwa mabadiliko nyeti.
 - **Owner-only RPCs** kwa `private.is_platform_owner()`.
 - **Storage policies** zilizowekwa kwa `<bucket>/<auth.uid()>/...`.
@@ -216,7 +217,7 @@ is created only by `private.bootstrap_platform_owner(uuid)` (service_role).
 
 ### P0 — Yanazuia uzinduzi
 1. **Hosted database haina meza.** `GET /rest/v1/service_types` inarudisha
-   `PGRST205`. Migrations 7 hazijatumika kwenye project
+   `PGRST205`. Migrations 9 hazijatumika kwenye project
    `hzpaxwnswiokkpxurlro`. Web app inaonyesha fallback services tu.
 2. **Hakuna fare rule.** `quote_ride` inarusha:
    `Fare is not configured for this service in <area>`.
@@ -275,7 +276,7 @@ is created only by `private.bootstrap_platform_owner(uuid)` (service_role).
 
 | Moduli | % | Maelezo |
 |---|---:|---|
-| Database schema & migrations | 90% | 26 tables, indexes, constraints; hakuna CI/seed fares |
+| Database schema & migrations | 90% | 28 tables, indexes, constraints; hakuna CI/seed fares |
 | Security / RLS / audit | 80% | RLS kamili; hakuna server route guards; hakuna tests |
 | Auth & roles | 65% | Email/password; SMS haipo; local signup config inakinzana |
 | Passenger web | 75% | Booking + tracking (polling); inategemea fare rules |
@@ -305,7 +306,7 @@ Lengo: safari moja kamili ifanye kazi kwa abiria, dereva, na mmiliki.
 
 **Hatua za kiufundi (kwa mpangilio):**
 1. **Weka toolchain:** Node.js 20+/npm, Flutter SDK, Supabase CLI. *(Idhini J1)*
-2. **Anzisha Supabase local**, tumia migrations 7. *(Idhini J2)*
+2. **Anzisha Supabase local**, tumia migrations 9. *(Idhini J2)*
 3. **Rekebisha `config.toml`:** `[auth.email] enable_signup = true` (au uamuzi wa
    auth), na `enable_confirmations` ilingane na UI. *(Idhini J5)*
 4. **Bootstrap `platform_owner`** kwa service_role.
@@ -335,7 +336,7 @@ Lengo: safari moja kamili ifanye kazi kwa abiria, dereva, na mmiliki.
 | `apps/web/.env.local` | Usanidi (gitignored) | Hosted Supabase URL + publishable key |
 | `supabase/config.toml` | Usanidi | Email signup + confirmations = true |
 | `supabase/migrations/20261125120300_ride_engine.sql` | Msimbo | Trigger guard ya dereva |
-| `supabase/APPLY_ALL.sql` | Mpya (generated) | Migrations 7 zote kwa mpangilio |
+| `supabase/APPLY_ALL.sql` | Mpya (generated) | Migrations 9 zote kwa mpangilio |
 | `docs/DEPLOYMENT.md` | Mpya | Mwongozo wa kusimika na kuendesha |
 | `README.md` | Imebadilishwa | Muhtasari + quick start + tahadhari |
 | `docs/LENZI_AUDIT_REPORT.md` | Mpya | Ripoti hii |

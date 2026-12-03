@@ -158,8 +158,9 @@ Replaced functions in Phase 2:
   `rejected` application to `pending`; approval remains an owner action.
 - Driver acceptance requires `approval_status = 'approved'`,
   `availability = 'online'`, and an approved active vehicle.
-- New assignment trigger re-checks driver and vehicle approval at the moment
-  `rides.driver_id` / `vehicle_id` are written.
+- New assignment trigger re-checks the active account, driver approval and an
+  approved active vehicle whose category matches the ride's service type at the
+  moment `rides.driver_id` / `vehicle_id` are written.
 - Material identity/licence or vehicle changes reset approval to `pending`
   (or leave a suspension in place), so edits cannot preserve a stale approval.
 - Payment methods are checked server-side against the enabled-method list.
@@ -170,6 +171,11 @@ Replaced functions in Phase 2:
   not by browser inserts.
 - Service-role functions (`bootstrap_platform_owner`, `dispatch_ride`,
   `settle_payment`, `expire_stale_offers`) are not granted to browsers.
+- RLS and storage policies can resolve `private.is_platform_owner()` because
+  `USAGE` on the `private` schema is granted to `anon`/`authenticated`; function
+  execution remains individually granted.
+- `EXECUTE` is revoked from `PUBLIC`, `anon` and `authenticated` on every
+  trigger function.
 - `apps/web/.env.local` contains only the publishable key; no service-role key
   is present in client code.
 
@@ -181,7 +187,10 @@ All 28 physical tables have RLS enabled. Five compatibility views are
 ### 4.4 Known residual gaps
 
 1. `admin_refund_payment` does not reverse `driver_earnings` or adjust paid
-   `payouts`. This needs a product decision before production.
+   `payouts`. `admin_review_payout` changes payout status only; it does not
+   allocate earnings rows or mark them `paid`/`reversed`, so the same available
+   earnings could be counted in multiple payouts. This needs a product decision
+   before production.
 2. `expire_stale_offers()` has no scheduler; rides can stay `searching`.
 3. `ride_locations` trusts driver-supplied coordinates; device integrity and
    rate limiting are outside the database.
@@ -222,7 +231,7 @@ All 28 physical tables have RLS enabled. Five compatibility views are
   non-empty database.
 - `storage.buckets` upsert can change bucket visibility and limits.
 - The regenerated `APPLY_ALL.sql` is wrapped in `BEGIN; ... COMMIT;`; the
-  preferred path is still `supabase db push`, which applies each migration file
+  preferred path is still `supabase db push --remote`, which applies each file
   in order. If the SQL Editor splits statements into separate transactions,
   stop and use the CLI.
 - PostGIS/pgcrypto installation requires elevated privileges; Supabase’s
@@ -256,11 +265,14 @@ Preferred:
 
 ```powershell
 supabase link --project-ref hzpaxwnswiokkpxurlro
-supabase db push
+supabase db push --remote --dry-run
+supabase db push --remote
 ```
 
-`supabase db push` applies all nine migrations in filename order. It requires a
-Supabase access token and database credentials.
+`--remote` is required in CLI 3.x, which otherwise targets the local database.
+`--dry-run` lists pending migrations without applying them. The real push
+applies all nine migrations in filename order and records their versions. It
+requires a Supabase access token and database credentials.
 
 SQL Editor fallback:
 

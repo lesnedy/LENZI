@@ -396,10 +396,13 @@ begin
     if not exists (
       select 1
       from public.driver_profiles dp
+      join public.profiles p on p.id = dp.user_id
       where dp.user_id = new.driver_id
         and dp.approval_status = 'approved'
+        and p.status = 'active'
     ) then
-      raise exception 'Driver is not approved' using errcode = '42501';
+      raise exception 'Driver is not approved or the account is not active'
+        using errcode = '42501';
     end if;
   end if;
 
@@ -407,12 +410,15 @@ begin
     if not exists (
       select 1
       from public.vehicles v
+      join public.service_types st on st.id = new.service_type_id
       where v.id = new.vehicle_id
         and v.driver_id = new.driver_id
         and v.active
         and v.verification_status = 'approved'
+        and v.category = st.code
     ) then
-      raise exception 'Vehicle is not approved for this driver' using errcode = '42501';
+      raise exception 'Vehicle is not approved for this driver and service'
+        using errcode = '42501';
     end if;
   end if;
 
@@ -665,3 +671,22 @@ grant all on public.ride_locations to service_role;
 -- sequence created by this migration.
 grant usage, select on all sequences in schema public to authenticated;
 grant usage, select on all sequences in schema public to service_role;
+
+-- RLS policies and storage policies call helper functions in the private
+-- schema. A caller needs USAGE on that schema as well as EXECUTE on the
+-- individual function, so grant schema usage without widening function access.
+grant usage on schema private to anon, authenticated;
+
+-- Trigger functions are invoked by the database, never directly by clients.
+-- Remove the default PUBLIC EXECUTE grant from every trigger function.
+revoke all on function private.handle_new_user() from public, anon, authenticated;
+revoke all on function private.protect_profile_fields() from public, anon, authenticated;
+revoke all on function private.protect_driver_fields() from public, anon, authenticated;
+revoke all on function private.protect_vehicle_fields() from public, anon, authenticated;
+revoke all on function private.prevent_ride_tampering() from public, anon, authenticated;
+revoke all on function private.validate_ride_status_transition() from public, anon, authenticated;
+revoke all on function private.log_ride_event() from public, anon, authenticated;
+revoke all on function private.audit_change() from public, anon, authenticated;
+revoke all on function private.validate_document_vehicle() from public, anon, authenticated;
+revoke all on function private.validate_ride_payment_method() from public, anon, authenticated;
+revoke all on function private.validate_ride_driver_assignment() from public, anon, authenticated;

@@ -48,8 +48,13 @@ The project has **no schema until the migrations run**. Two options:
 
 ```bash
 supabase link --project-ref <project-ref>
-supabase db push
+supabase db push --remote --dry-run   # review pending migrations
+supabase db push --remote
 ```
+
+> **CLI 3.x targets the local database by default.** `--remote` is required to
+> apply to the linked hosted project. `--dry-run` lists pending migrations
+> without applying them.
 
 `supabase link` asks for the database password. Do not paste it into a shell
 history you share.
@@ -57,7 +62,13 @@ history you share.
 ### Option B — SQL editor
 
 Run `supabase/APPLY_ALL.sql` once in the Supabase Dashboard → SQL Editor. It is
-generated from `supabase/migrations/*.sql` in filename order.
+generated from all nine files in `supabase/migrations/` in filename order and
+is wrapped in one transaction.
+
+> **Do not use both options on the same project.** `db push` records applied
+> versions in `supabase_migrations.schema_migrations`; a manual SQL Editor run
+> does not. Running the other method afterwards would re-apply the migrations.
+> See `docs/APPLY_ALL_REVIEW.md` §4.6.
 
 Verify:
 

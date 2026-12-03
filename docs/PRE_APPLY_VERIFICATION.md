@@ -66,7 +66,7 @@ production project before setup. Therefore the environment is classified as
 
 ## 2. `supabase/APPLY_ALL.sql` inspection
 
-File: 4,524 lines, 4,012 non-empty, 167,657 bytes, generated from 9 migrations
+File: 4,549 lines, 4,035 non-empty, 169,318 bytes, generated from 9 migrations
 and wrapped in `BEGIN; ... COMMIT;`. **Not executed.**
 
 ### 2.1 Migration order
