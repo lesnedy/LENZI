@@ -17,6 +17,7 @@ Official product name: **LENZI**. Technical identifiers (`lenzi_mobile`,
 | Item | Evidence | Result |
 |---|---|---|
 | Project reference | HTTP response header `sb-project-ref` from `https://hzpaxwnswiokkpxurlro.supabase.co/auth/v1/settings` | **`hzpaxwnswiokkpxurlro`** |
+| Project display name | Operator confirmation recorded 2026-12-03 | **LENZI** |
 | API reachability | `GET /auth/v1/health` | `200`, GoTrue `v2.199.0` |
 | Database state | `GET /rest/v1/service_types?select=code` | `404` / `PGRST205` — table absent, project schema not applied |
 | Other tables | `profiles`, `rides`, `fare_rules`, `platform_settings`, `operating_areas` | all `404` / `PGRST205` — none exist |
@@ -29,9 +30,12 @@ Official product name: **LENZI**. Technical identifiers (`lenzi_mobile`,
 
 | Item | Status | Reason |
 |---|---|---|
-| Project display name | **Unverified** | Not exposed by any public endpoint; Management API returns `401` without a token |
-| Organization | **Unverified** | `api.supabase.com/v1/organizations` returns `401` without a token |
-| Environment label (DEV/PROD) | **Unverified** | Not stored in the repository; no Management API access |
+| Organization | **Unverified** | `api.supabase.com/v1/organizations` returns `401` without a token; operator has not supplied the organization name |
+| Environment label (DEV/PROD) | **Unverified** | Not stored in the repository; operator confirmed the target project name/reference but has not explicitly labelled it DEV/PROD |
+
+The project display name **LENZI** and reference
+`hzpaxwnswiokkpxurlro` are now operator-confirmed. The organization and
+DEV/PROD label remain open.
 
 Additional evidence:
 
@@ -62,8 +66,8 @@ production project before setup. Therefore the environment is classified as
 
 ## 2. `supabase/APPLY_ALL.sql` inspection
 
-File: 3,835 lines, 3,396 non-empty, 142,311 bytes, generated from 7 migrations.
-**Not executed.**
+File: 4,524 lines, 4,012 non-empty, 167,657 bytes, generated from 9 migrations
+and wrapped in `BEGIN; ... COMMIT;`. **Not executed.**
 
 ### 2.1 Migration order
 
@@ -77,7 +81,18 @@ File: 3,835 lines, 3,396 non-empty, 142,311 bytes, generated from 7 migrations.
 6. `20261125120500_storage.sql` — 4 buckets and 13 object policies.
 7. `20261125120600_reference_data.sql` — 3 service types, 1 area, 10 settings.
 
-### 2.2 Tables (26)
+Phase 2 migrations are also included in the regenerated `APPLY_ALL.sql`, in
+this order:
+
+8. `20261203120000_super_admin_role.sql` — adds the `super_admin` enum value.
+9. `20261203120100_platform_reconciliation.sql` — adds `complaints` and
+   `ride_locations`, five compatibility views, the `vehicle_id` document link,
+   payment/assignment validation, and verification hardening.
+
+The complete post-Phase-2 inventory is in `docs/SCHEMA_INVENTORY.md`; the
+implementation report is `docs/DATABASE_IMPLEMENTATION_REPORT.md`.
+
+### 2.2 Tables (26 base; 28 after Phase 2)
 
 | Table | Cols | Purpose |
 |---|---:|---|

@@ -122,8 +122,10 @@ Kwa hiyo ripoti hii inatokana na **uchambuzi wa msimbo kwa kina**, si matokeo ya
 
 ### Roles
 DB enum: `platform_owner`, `passenger`, `driver`.
-Hakuna `super_admin`; `platform_owner` ndiye msimamizi mkuu, na husajiliwa tu kwa
-`private.bootstrap_platform_owner(uuid)` (service_role).
+Reconciliation migration adds `super_admin` as an enum label while retaining
+`platform_owner` for backward compatibility. Both resolve to the same
+authorization category. `platform_owner` remains the stored bootstrap role and
+is created only by `private.bootstrap_platform_owner(uuid)` (service_role).
 
 ---
 

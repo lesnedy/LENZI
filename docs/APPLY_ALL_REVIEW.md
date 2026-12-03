@@ -4,25 +4,42 @@
 > `supabase/APPLY_ALL.sql`. No SQL in this file has been executed against any
 > Supabase project. No tables, auth users, fares or policies were created.
 
+> **Phase 2 addendum (2026-12-03):** two later migrations are prepared but are
+> not part of `APPLY_ALL.sql`:
+> `20261203120000_super_admin_role.sql` and
+> `20261203120100_platform_reconciliation.sql`. They add `complaints`,
+> `ride_locations`, five compatibility views, a nullable
+> `driver_documents.vehicle_id`, payment/assignment validation triggers, and
+> verification hardening. The complete post-Phase-2 inventory is
+> `docs/SCHEMA_INVENTORY.md`; the implementation report is
+> `docs/DATABASE_IMPLEMENTATION_REPORT.md`. Nothing has been applied.
+
 ## 1. File metadata
 
 | Item | Value |
 |---|---:|
 | Source | `supabase/APPLY_ALL.sql` |
-| Generated from | 7 files in `supabase/migrations/` (filename order) |
-| Total lines | 3,835 |
-| Non-empty lines | 3,396 |
-| Size | 142,311 bytes |
-| Transaction wrapper | **None** (`BEGIN`/`COMMIT` absent) |
-| Tables | 26 |
+| Generated from | **9** files in `supabase/migrations/` (filename order) |
+| Total lines | 4,524 |
+| Non-empty lines | 4,012 |
+| Size | 167,657 bytes |
+| Transaction wrapper | **`BEGIN; ... COMMIT;`** |
+| Base tables (migrations 1–7) | 26 |
+| Phase 2 tables (migrations 8–9) | 2 (`complaints`, `ride_locations`) |
+| **Total physical tables** | **28** |
+| Compatibility views | 5 |
 | Enums | 18 |
-| Functions | 44 (43 `SECURITY DEFINER`, 1 invoker) |
-| Policies | 60 (47 public + 13 storage) |
-| Indexes | 32 |
+| Base functions | 44 |
+| Phase 2 new functions | 3 |
+| **Total functions** | **47** |
+| Policies | 60 base + 5 Phase 2 = **65** (52 public + 13 storage) |
+| Indexes | 32 base + 7 Phase 2 = **39** |
 | Storage buckets | 4 |
-| Static triggers | 7 |
-| Audit triggers | 8 |
-| Grants / Revokes | 40 / 37 |
+| Base guard triggers | 7 |
+| Phase 2 validation triggers | 3 |
+| `updated_at` triggers | 17 |
+| Audit triggers | 9 |
+| **Total triggers** | **36** |
 
 The file is a concatenation of:
 
@@ -33,6 +50,10 @@ The file is a concatenation of:
 5. `20261125120400_admin.sql` — owner bootstrap and admin RPCs.
 6. `20261125120500_storage.sql` — storage buckets and object policies.
 7. `20261125120600_reference_data.sql` — service types, area, settings.
+8. `20261203120000_super_admin_role.sql` — adds the `super_admin` enum label.
+9. `20261203120100_platform_reconciliation.sql` — missing modules, compatibility
+   views, `driver_documents.vehicle_id`, payment/assignment validation and
+   verification hardening.
 
 ---
 
@@ -128,11 +149,30 @@ default; plain PostgreSQL may not.
 - **No demo accounts.**
 - **No rides, payments or test data.**
 
+### 2.8 `20261203120000_super_admin_role.sql` and `20261203120100_platform_reconciliation.sql`
+
+- Adds `super_admin` to the `user_role` enum while retaining `platform_owner`.
+- Adds two physical tables: `complaints` and `ride_locations`.
+- Adds five `security_invoker` compatibility views: `user_roles`,
+  `driver_vehicles`, `vehicle_documents`, `ride_status_history`, `transactions`.
+- Adds nullable `driver_documents.vehicle_id` with a foreign key and index.
+- Adds payment-method, ride-assignment and document-vehicle validation.
+- Replaces `is_platform_owner`, `update_driver_location`,
+  `protect_driver_fields`, `protect_vehicle_fields` and
+  `bootstrap_platform_owner` with hardened versions.
+- Adds 3 new functions, 5 policies, 7 indexes and 5 triggers.
+- No data is deleted or truncated.
+
+Full post-Phase-2 inventory: `docs/SCHEMA_INVENTORY.md`.
+
 ---
 
-## 3. Object inventory
+## 3. Base object inventory (migrations 1–7)
 
-### 3.1 Tables (26)
+> The counts below describe the base schema. Phase 2 additions are summarized
+> in §2.8; use `docs/SCHEMA_INVENTORY.md` for the full post-Phase-2 inventory.
+
+### 3.1 Tables (26 base)
 
 | Table | Columns | Purpose |
 |---|---:|---|
@@ -171,7 +211,7 @@ default; plain PostgreSQL may not.
 `payment_provider`, `payment_status`, `earning_status`, `payout_status`,
 `notification_channel`, `support_status`, `support_priority`, `discount_type`.
 
-### 3.3 Functions (44)
+### 3.3 Functions (44 base; 47 total)
 
 All functions except `public.set_updated_at` are `SECURITY DEFINER` and set
 `search_path` explicitly.
@@ -186,7 +226,7 @@ All functions except `public.set_updated_at` are `SECURITY DEFINER` and set
 | Money | `settle_payment` |
 | Utility | `setting_numeric`, `notify_user`, `set_updated_at` |
 
-### 3.4 Triggers (7 static + 8 audit)
+### 3.4 Triggers (7 guard + 8 audit base; 36 total)
 
 | Trigger | Table | Timing |
 |---|---|---|
@@ -199,7 +239,7 @@ All functions except `public.set_updated_at` are `SECURITY DEFINER` and set
 | `log_ride_event` | `rides` | after insert/update of status |
 | `audit_change` | `profiles`, `driver_profiles`, `vehicles`, `driver_documents`, `fare_rules`, `platform_settings`, `promotions`, `payouts` | after insert/update/delete |
 
-### 3.5 Policies (60)
+### 3.5 Policies (60 base; 65 total)
 
 **Public tables (47):**
 
@@ -237,7 +277,7 @@ All functions except `public.set_updated_at` are `SECURITY DEFINER` and set
 - `vehicle-photos`: owner read/insert; owner admin all.
 - `support-attachments`: owner read/insert; owner admin all.
 
-### 3.6 Indexes (32)
+### 3.6 Indexes (32 base; 39 total)
 
 Unique/active-ride guards:
 
@@ -313,10 +353,9 @@ Lookup/performance indexes:
 
 ### 4.2 Idempotent cleanup
 
-- `DROP POLICY IF EXISTS` (60) removes existing policies with the same names
-  before recreating them.
-- `DROP TRIGGER IF EXISTS` (7) removes existing triggers with the same names
-  before recreating them.
+- Every policy is preceded by `DROP POLICY IF EXISTS` (60 base, 65 total).
+- Every trigger is preceded by `DROP TRIGGER IF EXISTS` (base guards plus the
+  Phase 2 validation triggers).
 - On a fresh database these are no-ops. On an existing database they replace
   access rules, so review before applying to a non-empty project.
 
@@ -324,9 +363,9 @@ Lookup/performance indexes:
 
 | Operation | Effect | Risk |
 |---|---|---|
-| `CREATE OR REPLACE FUNCTION` (44) | Replaces existing function bodies | Could change behavior on an existing DB |
-| `CREATE TABLE IF NOT EXISTS` (26) | Does not alter existing tables | If a table exists with a different shape, later SQL may fail |
-| `CREATE INDEX IF NOT EXISTS` (32) | Does not replace an index with the same name | If a different index exists, it is kept |
+| `CREATE OR REPLACE FUNCTION` (47) | Replaces existing function bodies | Could change behavior on an existing DB |
+| `CREATE TABLE IF NOT EXISTS` (28) | Does not alter existing tables | If a table exists with a different shape, later SQL may fail |
+| `CREATE INDEX IF NOT EXISTS` (39) | Does not replace an index with the same name | If a different index exists, it is kept |
 | `CREATE TYPE` in `DO` blocks | Does not modify an existing enum | If an enum exists with different values, later SQL may fail |
 | `service_types ON CONFLICT (code) DO UPDATE` | Overwrites names, descriptions, seats, sort order | Does not update `active` or `id` |
 | `operating_areas ON CONFLICT (id) DO UPDATE` | Overwrites name, district, region, center | Does not update `radius_m` or `active` |
@@ -334,20 +373,17 @@ Lookup/performance indexes:
 | `platform_settings ON CONFLICT (key) DO NOTHING` | Preserves existing settings | Safe |
 | `profiles` / `driver_profiles` backfill | Inserts missing rows only | Safe |
 
-### 4.4 Main operational risk: no transaction wrapper
+### 4.4 Transaction wrapper
 
-`APPLY_ALL.sql` has no `BEGIN; ... COMMIT;`. If the SQL editor does not run the
-whole script atomically, a failure halfway through can leave a partial schema.
-Recommendation before applying:
+The regenerated `APPLY_ALL.sql` is wrapped in `BEGIN; ... COMMIT;`, so a
+failure rolls back the whole script when it is executed in one session. The
+preferred path remains `supabase db push`, which applies each migration file in
+filename order. If the SQL Editor splits statements into separate transactions,
+stop and use the CLI instead.
 
-```sql
-begin;
--- run APPLY_ALL.sql contents
-commit;
-```
-
-or confirm that the Supabase SQL Editor executes the whole script as one
-transaction.
+The Phase 2 files are also included in the regenerated `APPLY_ALL.sql`.
+`ALTER TYPE ... ADD VALUE` is inside the transaction; the script only compares
+the new label as text, so it does not use the new enum value before commit.
 
 ### 4.5 Extension privilege
 
@@ -398,10 +434,11 @@ that is confirmed.
       confirmed).
 - [ ] A database backup/snapshot exists (even for an empty project).
 - [ ] No production credentials are used.
-- [ ] After apply: verify 26 tables, 3 service types, 1 area, 10 settings.
-- [ ] After apply: bootstrap the owner.
-- [ ] After apply: publish dev fares.
-- [ ] After apply: create test users.
+- [ ] After apply: verify 28 tables, 5 compatibility views, 3 service types,
+      1 area, 10 settings, 0 fares.
+- [ ] After apply and with **separate approval**: create test users.
+- [ ] After apply and with **separate approval**: bootstrap the owner.
+- [ ] After apply and with **separate approval**: publish dev fares.
 
 ---
 
