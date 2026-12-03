@@ -114,6 +114,26 @@ because it would bypass migration history.
 There is therefore no authorized path to execute the migrations from this
 session.
 
+### Re-check after operator login/link (2026-12-03 09:28 +03:00)
+
+The operator reported that CLI login and project linking were completed.
+Re-checking the environment that runs OpenCode found:
+
+- `C:\Users\BEN\.supabase\profile` — **absent** (CLI debug says "using the
+  default profile").
+- `C:\Users\BEN\.supabase` contains only `telemetry.json`.
+- No `access-token` file under the user profile.
+- Windows Credential Manager has no Supabase entry.
+- `supabase/.temp/project-ref` — **absent**.
+- `supabase projects list` — still `AccessTokenRequiredError`.
+- `supabase migration list --remote` — still `ProjectRefNotLinkedError`.
+- The in-app Supabase dashboard is still signed out.
+
+The login/link state therefore exists in a different environment (for example,
+the operator's local terminal or browser) and is not visible to the OpenCode
+execution environment. The read-only migration checks cannot run until the CLI
+is authenticated and linked **on the machine that runs OpenCode**.
+
 ---
 
 ## 7. Recovery procedure
