@@ -1,22 +1,20 @@
 "use client";
 
 import type { LatLng } from "@lenzi/shared";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import "leaflet/dist/leaflet.css";
 
-const BOUNDS = { north: -8.44, south: -8.63, west: 33.32, east: 33.51 };
-const W = 480;
-const H = 400;
+const CHUNYA_CENTER: LatLng = { lat: -8.5333, lng: 33.4167 };
+const SERVICE_RADIUS_M = 12000;
 
-function project(point: LatLng): { x: number; y: number } {
-  const x = ((point.lng - BOUNDS.west) / (BOUNDS.east - BOUNDS.west)) * W;
-  const y = ((BOUNDS.north - point.lat) / (BOUNDS.north - BOUNDS.south)) * H;
-  return { x, y };
-}
+type Map = import("leaflet").Map;
+type LayerGroup = import("leaflet").LayerGroup;
 
 /**
- * Illustrative picker for the Chunya pilot. It is intentionally labelled as
- * non-navigational: precise routing requires configured map tiles. The backend
- * still validates the coordinates and computes the authoritative distance.
+ * Live OpenStreetMap view of the Chunya pilot area. Pickup and drop-off are
+ * plotted as real coordinates and the backend still validates the service area
+ * and computes the authoritative distance.
  */
 export function ChunyaMap({
   pickup,
@@ -29,135 +27,165 @@ export function ChunyaMap({
   onPick?: (point: LatLng) => void;
   className?: string;
 }) {
-  const pickupPoint = pickup ? project(pickup) : null;
-  const dropoffPoint = dropoff ? project(dropoff) : null;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<Map | null>(null);
+  const overlayRef = useRef<LayerGroup | null>(null);
+  const onPickRef = useRef(onPick);
+  const [ready, setReady] = useState(false);
+  const [tilesFailed, setTilesFailed] = useState(false);
 
-  function handleClick(event: React.MouseEvent<SVGSVGElement>) {
-    if (!onPick) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * W;
-    const y = ((event.clientY - rect.top) / rect.height) * H;
-    const lng = BOUNDS.west + (x / W) * (BOUNDS.east - BOUNDS.west);
-    const lat = BOUNDS.north - (y / H) * (BOUNDS.north - BOUNDS.south);
-    onPick({
-      lat: Number(lat.toFixed(5)),
-      lng: Number(lng.toFixed(5)),
-    });
-  }
+  useEffect(() => {
+    onPickRef.current = onPick;
+  }, [onPick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let map: Map | null = null;
+
+    void (async () => {
+      const L = (await import("leaflet")).default;
+      if (cancelled || !containerRef.current) return;
+
+      map = L.map(containerRef.current, {
+        center: [CHUNYA_CENTER.lat, CHUNYA_CENTER.lng],
+        zoom: 13,
+        minZoom: 5,
+        maxZoom: 19,
+        scrollWheelZoom: false,
+        zoomControl: true,
+      });
+      mapRef.current = map;
+
+      const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      });
+      tiles.on("tileerror", () => setTilesFailed(true));
+      tiles.addTo(map);
+
+      L.circle([CHUNYA_CENTER.lat, CHUNYA_CENTER.lng], {
+        radius: SERVICE_RADIUS_M,
+        color: "#5F8A1B",
+        weight: 1.5,
+        dashArray: "6 6",
+        fillColor: "#B7F34A",
+        fillOpacity: 0.07,
+        interactive: false,
+      }).addTo(map);
+
+      L.marker([CHUNYA_CENTER.lat, CHUNYA_CENTER.lng], {
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({
+          className: "lenzi-map-town-label",
+          iconSize: [0, 0],
+          html: '<span style="display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:rgba(16,27,45,0.82);color:#B7F34A;font:800 10px/1 ui-sans-serif,system-ui;letter-spacing:0.16em;padding:5px 8px;border-radius:9999px;">CHUNYA · MBEYA</span>',
+        }),
+      }).addTo(map);
+
+      overlayRef.current = L.layerGroup().addTo(map);
+
+      map.on("click", (event) => {
+        onPickRef.current?.({
+          lat: Number(event.latlng.lat.toFixed(5)),
+          lng: Number(event.latlng.lng.toFixed(5)),
+        });
+      });
+
+      setReady(true);
+    })();
+
+    return () => {
+      cancelled = true;
+      map?.remove();
+      mapRef.current = null;
+      overlayRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
+
+    void (async () => {
+      const L = (await import("leaflet")).default;
+      const overlay = overlayRef.current;
+      if (cancelled || !overlay) return;
+
+      overlay.clearLayers();
+
+      if (pickup && dropoff) {
+        L.polyline(
+          [
+            [pickup.lat, pickup.lng],
+            [dropoff.lat, dropoff.lng],
+          ],
+          {
+            color: "#101B2D",
+            weight: 2.5,
+            opacity: 0.85,
+            dashArray: "7 6",
+            interactive: false,
+          },
+        ).addTo(overlay);
+      }
+
+      if (pickup) {
+        L.circleMarker([pickup.lat, pickup.lng], {
+          radius: 8,
+          color: "#ffffff",
+          weight: 2.5,
+          fillColor: "#B7F34A",
+          fillOpacity: 1,
+        })
+          .bindTooltip("Pickup", { direction: "top", offset: [0, -8] })
+          .addTo(overlay);
+      }
+
+      if (dropoff) {
+        L.circleMarker([dropoff.lat, dropoff.lng], {
+          radius: 8,
+          color: "#B7F34A",
+          weight: 2.5,
+          fillColor: "#101B2D",
+          fillOpacity: 1,
+        })
+          .bindTooltip("Drop-off", { direction: "top", offset: [0, -8] })
+          .addTo(overlay);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pickup, dropoff, ready]);
+
+  const interactive = Boolean(onPick);
 
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-3xl border border-sage-200 bg-[#EDF2F6]",
+        "relative isolate z-0 h-[360px] w-full overflow-hidden rounded-3xl border border-sage-200 bg-[#EDF2F6]",
+        interactive && "cursor-crosshair",
         className,
       )}
     >
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className={cn("h-full w-full", onPick && "cursor-crosshair")}
-        onClick={handleClick}
-        role={onPick ? "button" : "img"}
-        aria-label="Illustrative map of the Chunya service area. Tap to place a drop-off pin."
-      >
-        <defs>
-          <pattern id="lenzi-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#CBD5E1" strokeWidth="1" />
-          </pattern>
-          <linearGradient id="lenzi-land" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#F4F7F9" />
-            <stop offset="100%" stopColor="#EDF2F6" />
-          </linearGradient>
-        </defs>
+      <div ref={containerRef} className="absolute inset-0 z-0" aria-label="OpenStreetMap map of Chunya" />
 
-        <rect width={W} height={H} fill="url(#lenzi-land)" />
-        <rect width={W} height={H} fill="url(#lenzi-grid)" />
+      {tilesFailed && (
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] rounded-xl bg-white/95 px-3 py-2 text-[11px] font-semibold text-graphite-500 shadow-sm">
+          Map tiles could not load. Check the connection and refresh.
+        </div>
+      )}
 
-        <path
-          d="M -20 290 C 90 250, 140 320, 240 300 S 400 260, 520 300"
-          fill="none"
-          stroke="#E2E8F0"
-          strokeWidth="16"
-          strokeLinecap="round"
-          opacity="0.9"
-        />
-        <path
-          d="M 60 -20 C 90 90, 60 160, 120 230 S 190 330, 210 430"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        <path
-          d="M -20 120 C 120 140, 200 90, 300 130 S 420 180, 520 140"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="9"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 340 -20 C 320 100, 360 200, 330 300 S 360 380, 380 430"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="7"
-          strokeLinecap="round"
-        />
+      <span className="pointer-events-none absolute right-3 top-3 z-[500] rounded-full bg-forest-950/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-lime backdrop-blur">
+        Chunya pilot
+      </span>
 
-        <circle
-          cx={project({ lat: -8.5333, lng: 33.4167 }).x}
-          cy={project({ lat: -8.5333, lng: 33.4167 }).y}
-          r="86"
-          fill="#B7F34A"
-          fillOpacity="0.06"
-          stroke="#B7F34A"
-          strokeOpacity="0.3"
-          strokeDasharray="6 6"
-        />
-        <text
-          x={project({ lat: -8.5333, lng: 33.4167 }).x}
-          y={project({ lat: -8.5333, lng: 33.4167 }).y + 112}
-          textAnchor="middle"
-          className="fill-graphite-400"
-          fontSize="11"
-          fontWeight="700"
-          letterSpacing="2"
-        >
-          CHUNYA
-        </text>
-
-        {pickupPoint && dropoffPoint && (
-          <line
-            x1={pickupPoint.x}
-            y1={pickupPoint.y}
-            x2={dropoffPoint.x}
-            y2={dropoffPoint.y}
-            stroke="#101B2D"
-            strokeWidth="2.5"
-            strokeDasharray="7 6"
-            strokeLinecap="round"
-          />
-        )}
-
-        {pickupPoint && (
-          <g>
-            <circle cx={pickupPoint.x} cy={pickupPoint.y} r="13" fill="#B7F34A" fillOpacity="0.18" />
-            <circle cx={pickupPoint.x} cy={pickupPoint.y} r="6" fill="#B7F34A" stroke="#fff" strokeWidth="2.5" />
-          </g>
-        )}
-
-        {dropoffPoint && (
-          <g>
-            <circle cx={dropoffPoint.x} cy={dropoffPoint.y} r="13" fill="#101B2D" fillOpacity="0.14" />
-            <circle cx={dropoffPoint.x} cy={dropoffPoint.y} r="6" fill="#101B2D" stroke="#B7F34A" strokeWidth="2.5" />
-          </g>
-        )}
-      </svg>
-
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between gap-3">
+      <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[500] flex items-center justify-between gap-3">
         <span className="rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-graphite-500 backdrop-blur">
-          Illustrative map · not for navigation
-        </span>
-        <span className="rounded-full bg-forest-950/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-lime backdrop-blur">
-          Chunya pilot
+          {interactive ? "Tap the map to set drop-off" : "Live map · OpenStreetMap"}
         </span>
       </div>
     </div>

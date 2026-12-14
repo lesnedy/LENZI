@@ -31,6 +31,9 @@ const COPY = {
     submitIn: "Ingia kwenye LENZI",
     submitUp: "Unda akaunti",
     working: "Tunasubiri…",
+    demo: "Akaunti za majaribio",
+    demoNote: "Akaunti hizi zipo kwenye mazingira ya majaribio (DEV) pekee.",
+    demoSignIn: "Bofya kuingia",
     noAccount: "Huna akaunti?",
     hasAccount: "Tayari una akaunti?",
     phoneNote: "Kuingia kwa SMS kunahitaji mtoa huduma aliyeidhinishwa. Bado hakujawekwa.",
@@ -66,6 +69,9 @@ const COPY = {
     submitIn: "Sign in to LENZI",
     submitUp: "Create account",
     working: "Working…",
+    demo: "Demo accounts",
+    demoNote: "These accounts exist only in the development environment (DEV).",
+    demoSignIn: "Tap to sign in",
     noAccount: "No account yet?",
     hasAccount: "Already have an account?",
     phoneNote: "SMS sign-in requires a configured provider. It is not enabled yet.",
@@ -86,7 +92,20 @@ const COPY = {
   },
 } as const;
 
-export function AuthPanel({ initialMode = "signin" }: { initialMode?: Mode }) {
+export interface DemoAccount {
+  label: string;
+  description: string;
+  email: string;
+  password: string;
+}
+
+export function AuthPanel({
+  initialMode = "signin",
+  demoAccounts = [],
+}: {
+  initialMode?: Mode;
+  demoAccounts?: DemoAccount[];
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [account, setAccount] = useState<Account>("passenger");
@@ -123,6 +142,33 @@ export function AuthPanel({ initialMode = "signin" }: { initialMode?: Mode }) {
       isPlatformAdminRole(role) ? "/admin" : role === "driver" ? "/driver" : "/ride",
     );
     router.refresh();
+  }
+
+  async function signInAsDemo(account: DemoAccount) {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setError(t.notConfigured);
+      return;
+    }
+    setMode("signin");
+    setEmail(account.email);
+    setPassword(account.password);
+    setError(null);
+    setMessage(null);
+    setBusy(true);
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: account.email,
+        password: account.password,
+      });
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
+      await routeAfterAuth();
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -292,6 +338,40 @@ export function AuthPanel({ initialMode = "signin" }: { initialMode?: Mode }) {
           {!isSupabaseConfigured && (
             <div className="mt-5 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-[13px] leading-6 text-amber-900">
               {t.notConfigured}
+            </div>
+          )}
+
+          {demoAccounts.length > 0 && (
+            <div className="mt-5 rounded-2xl border border-leaf/50 bg-leaf/10 p-3">
+              <p className="px-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-deep">
+                {t.demo}
+              </p>
+              <div className="mt-2.5 space-y-2">
+                {demoAccounts.map((item) => (
+                  <button
+                    key={item.email}
+                    type="button"
+                    onClick={() => void signInAsDemo(item)}
+                    disabled={busy}
+                    aria-label={`${t.demoSignIn}: ${item.label}`}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-white bg-white px-3.5 py-2.5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-ink disabled:opacity-60"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-[12px] font-extrabold text-ink">
+                        {item.label}
+                      </span>
+                      <span className="block truncate text-[11px] text-graphite-500">
+                        {item.description}
+                      </span>
+                      <span className="mt-0.5 block truncate font-mono text-[10px] text-graphite-400">
+                        {item.email} · {item.password}
+                      </span>
+                    </span>
+                    <ArrowRight size={15} className="shrink-0 text-deep" />
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 px-1 text-[10px] leading-4 text-deep/70">{t.demoNote}</p>
             </div>
           )}
 

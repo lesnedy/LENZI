@@ -8,9 +8,11 @@
 > **Safety status:** Gate 2, Gate 2.5, Gate 2.6 and Gate 2.7 are **COMPLETE on
 > LENZI-DEV**. The two follow-up migrations (offer-expiry scheduler and
 > refund/earnings reversal) are also **APPLIED to LENZI-DEV**. Production has
-> **not** been contacted or modified. Gate 3 remains **CLOSED**. No Auth user,
-> platform owner, fare, ride, payment, payout or test data was created; the
-> refund test ran inside a rolled-back transaction.
+> **not** been contacted or modified. Gate 3 remains **CLOSED**. On 2026-12-14
+> two demo accounts (one passenger, one approved driver) were created on
+> LENZI-DEV at explicit request; no fares, rides, payments or payouts were
+> created. The earlier refund test ran inside a rolled-back transaction. See
+> `docs/DEMO_ACCOUNTS.md`.
 
 ---
 
@@ -716,6 +718,9 @@ approval before any of the following:
 1. Create the owner account.
 2. Bootstrap the platform owner.
 3. Create passenger and driver test users.
+   - Exception: on 2026-12-14 the owner requested one passenger and one approved
+     driver demo account. They were created on LENZI-DEV only; see
+     `docs/DEMO_ACCOUNTS.md`.
 4. Publish fare rules.
 5. Create demo or production rides.
 6. Run the live E2E visitor-isolation and ride-lifecycle tests.
@@ -755,3 +760,24 @@ approval before any of the following:
 **Current instruction:** the DEV remediation, scheduler, refund rule, local
 commit and deployment preparation are complete. Production remains untouched
 until the exact change window and approval are supplied.
+
+---
+
+## 15. Local demo pass (2026-12-14)
+
+Requested: usable login accounts, real vehicle photos and a real Chunya map.
+
+- **Accounts.** One passenger and one approved driver exist on LENZI-DEV.
+  Credentials, creation method and removal steps are in
+  `docs/DEMO_ACCOUNTS.md`. No rides, fares, payments or payouts were created.
+- **Login UI.** `/auth/login` shows a quick-sign-in card for those accounts in
+  development. The card is excluded from production builds unless
+  `NEXT_PUBLIC_DEMO_MODE=true`.
+- **Photos.** `apps/web/public/vehicles/` now holds three Wikimedia Commons
+  photos (CC BY-SA 4.0). Credits: `apps/web/public/vehicles/CREDITS.md`.
+- **Map.** `components/ride/chunya-map.tsx` renders live OpenStreetMap tiles
+  centred on Chunya and converts clicks into real coordinates. The SVG mock and
+  `components/landing/vehicle-art.tsx` were removed.
+- **Checks.** `npm run check` passes (tests, lint, typecheck, production build).
+- **Production impact.** None. Production has not been contacted; the 14
+  migrations remain unapplied there.
