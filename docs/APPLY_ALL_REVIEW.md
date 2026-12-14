@@ -1,5 +1,11 @@
 # APPLY_ALL.sql — Review & Inventory
 
+> **Environment correction (2026-12-13):** This document predates the DEV/PROD
+> split. Its references to `hzpaxwnswiokkpxurlro` as the development project are
+> wrong: that ref is **Production**. The approved development project is
+> **LENZI-DEV** `ediknwhkkiupzjjdeoof`. Follow `docs/ENVIRONMENT_SAFETY.md`; never
+> link to or apply anything against `hzpaxwnswiokkpxurlro`.
+
 > **Status: NOT APPLIED.** This document is a read-only review of
 > `supabase/APPLY_ALL.sql`. No SQL in this file has been executed against any
 > Supabase project. No tables, auth users, fares or policies were created.
@@ -411,9 +417,10 @@ two independent change sets.
 
 **Recommended rule:** choose exactly one path.
 
-- **CLI path:** `supabase link --project-ref hzpaxwnswiokkpxurlro`, review with
+- **CLI path:** `supabase link --project-ref ediknwhkkiupzjjdeoof`, review with
   `supabase db push --remote --dry-run`, then `supabase db push --remote`.
   This records all nine versions and future pushes apply only new files.
+  (`hzpaxwnswiokkpxurlro` is Production; never link to it.)
 - **SQL Editor path:** run `APPLY_ALL.sql` once and do not run `db push` after
   it. If CLI history is needed later, record the nine versions with
   `supabase migration repair --status applied <version>` (a database write
@@ -453,14 +460,15 @@ project, but **empty does not prove DEV**. It could also be a production
 project before setup.
 
 **Required confirmation:** in the Supabase Dashboard, confirm that project
-`hzpaxwnswiokkpxurlro` is the **DEV** project. Do not apply the schema until
-that is confirmed.
+`ediknwhkkiupzjjdeoof` is the **DEV** project (LENZI-DEV).
+`hzpaxwnswiokkpxurlro` is Production. Do not apply the schema to Production.
 
 ---
 
 ## 6. Pre-apply checklist
 
-- [ ] User confirms `hzpaxwnswiokkpxurlro` is the DEV project.
+- [ ] User confirms `ediknwhkkiupzjjdeoof` is the DEV project (LENZI-DEV).
+- [ ] User confirms `hzpaxwnswiokkpxurlro` is Production and is not linked.
 - [ ] User approves applying `APPLY_ALL.sql` to that project.
 - [ ] Script is wrapped in `BEGIN; ... COMMIT;` (or atomic execution is
       confirmed).

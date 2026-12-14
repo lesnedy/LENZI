@@ -1,0 +1,58 @@
+// LENZI local Supabase configuration (CLI 3.5+).
+// Migrated from config.toml on 2026-12-04.
+// Mapping notes:
+//   [inbucket]            -> local_smtp
+//   auth.email.enable_signup -> auth.email.enabled
+//   auth.sms.enable_signup   -> auth.sms.enabled
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "lenzi",
+
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public", "graphql_public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17
+  },
+
+  "studio": {
+    "enabled": true,
+    "port": 54323
+  },
+
+  "local_smtp": {
+    "enabled": true,
+    "port": 54324
+  },
+
+  "storage": {
+    "enabled": true,
+    "file_size_limit": "50MiB"
+  },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": [
+      "http://localhost:3000/auth/callback",
+      "http://localhost:3000/admin"
+    ],
+    "jwt_expiry": 3600,
+    "enable_signup": true,
+    "email": {
+      "enabled": true,
+      "enable_confirmations": true
+    },
+    "sms": {
+      "enabled": true,
+      "enable_confirmations": true
+    }
+  }
+}

@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isPlatformAdminRole } from "@/lib/auth/platform-admin";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -173,7 +174,12 @@ export function AdminConsole() {
         .eq("id", auth.user.id)
         .maybeSingle();
 
-      if (profileError || !profile || profile.role !== "platform_owner" || profile.status !== "active") {
+      if (
+        profileError ||
+        !profile ||
+        !isPlatformAdminRole(profile.role) ||
+        profile.status !== "active"
+      ) {
         setState("forbidden");
         return;
       }

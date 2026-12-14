@@ -3,8 +3,10 @@ import type { RideActor, RideStatus } from "./types";
 type TransitionTable = Record<RideStatus, readonly RideStatus[]>;
 
 /**
- * Mirrors the database state machine in `20261125120300_ride_engine.sql`.
- * This copy supports optimistic UI and tests; the database remains canonical.
+ * Mirrors the database state machine in `20261125120300_ride_engine.sql` plus
+ * the prepared `20261204091000_ride_transition_and_driver_counters.sql` driver
+ * transitions. This copy supports optimistic UI and tests; the database remains
+ * canonical.
  */
 export const RIDE_TRANSITIONS: TransitionTable = {
   requested: ["searching", "cancelled", "no_driver_found"],
@@ -56,6 +58,8 @@ function actorMayTransition(from: RideStatus, to: RideStatus, actor: RideActor):
 
   return (
     (to === "accepted" && from === "searching") ||
+    // A driver declining the last live offer moves the ride to no_driver_found.
+    (to === "no_driver_found" && from === "searching") ||
     (to === "driver_arriving" && from === "accepted") ||
     (to === "driver_arrived" && from === "driver_arriving") ||
     (to === "in_progress" && from === "driver_arrived") ||

@@ -24,6 +24,11 @@ describe("ride state machine", () => {
     expect(canTransition("searching", "accepted", "driver").allowed).toBe(true);
   });
 
+  it("lets a driver decline the last offer without stranding the ride", () => {
+    expect(canTransition("searching", "no_driver_found", "driver").allowed).toBe(true);
+    expect(canTransition("searching", "no_driver_found", "passenger").allowed).toBe(true);
+  });
+
   it("prevents a passenger from starting or completing a trip", () => {
     expect(canTransition("driver_arrived", "in_progress", "passenger")).toEqual({
       allowed: false,

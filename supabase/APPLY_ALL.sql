@@ -1,6 +1,8 @@
 -- ===========================================================================
 -- LENZI consolidated schema migration
--- Target project: LENZI (hzpaxwnswiokkpxurlro)
+-- Target project: LENZI-DEV (ediknwhkkiupzjjdeoof)
+-- NOTE: This generated artifact is NOT APPROVED FOR EXECUTION. The Production
+-- project is hzpaxwnswiokkpxurlro; never run this file against it.
 -- Generated from supabase/migrations/*.sql in filename order.
 -- Do not edit this generated file; edit the migrations and regenerate.
 -- This script performs no database write unless executed by an operator.
@@ -3856,8 +3858,9 @@ alter type public.user_role add value if not exists 'super_admin';
 -- ===========================================================================
 -- LENZI — Phase 1/2/3: schema reconciliation and authorization hardening
 -- ---------------------------------------------------------------------------
--- Target project: LENZI
--- Project reference: hzpaxwnswiokkpxurlro
+-- Target project: LENZI-DEV
+-- Project reference: ediknwhkkiupzjjdeoof
+-- (Historical copy: hzpaxwnswiokkpxurlro is Production and must not be used.)
 --
 -- This migration reconciles the requested modules with the existing schema.
 -- It does NOT create duplicate copies of tables that already exist.

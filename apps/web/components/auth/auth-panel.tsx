@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Loader2, Lock, Mail, Phone, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
+import { isPlatformAdminRole } from "@/lib/auth/platform-admin";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { cn } from "@/lib/utils";
@@ -119,7 +120,7 @@ export function AuthPanel({ initialMode = "signin" }: { initialMode?: Mode }) {
 
     const role = profile?.role;
     router.replace(
-      role === "platform_owner" ? "/admin" : role === "driver" ? "/driver" : "/ride",
+      isPlatformAdminRole(role) ? "/admin" : role === "driver" ? "/driver" : "/ride",
     );
     router.refresh();
   }

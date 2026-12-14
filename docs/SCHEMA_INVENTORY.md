@@ -1,5 +1,11 @@
 # LENZI — Database Schema Inventory
 
+> **Environment correction (2026-12-13):** This document predates the DEV/PROD
+> split. Its references to `hzpaxwnswiokkpxurlro` as the development project are
+> wrong: that ref is **Production**. The approved development project is
+> **LENZI-DEV** `ediknwhkkiupzjjdeoof`. Follow `docs/ENVIRONMENT_SAFETY.md`; never
+> link to or apply anything against `hzpaxwnswiokkpxurlro`.
+
 **Status:** Prepared, reviewed, **not applied**.
 **Target project:** LENZI
 **Project reference:** `hzpaxwnswiokkpxurlro`
@@ -419,10 +425,11 @@ Dev fares (approved for testing, not published):
 
 ### Step A — confirm the target
 
-1. Confirm in the Supabase Dashboard that project `hzpaxwnswiokkpxurlro` is
-   named **LENZI**.
+1. Confirm in the Supabase Dashboard that project `ediknwhkkiupzjjdeoof` is
+   named **LENZI-DEV**.
 2. Confirm it is the **DEV** project. If the organization uses separate
-   projects, record the organization name.
+   projects, record the organization name. (`hzpaxwnswiokkpxurlro` is
+   Production and must not be used.)
 3. Record the confirmation in `docs/PRE_APPLY_VERIFICATION.md`.
 
 ### Step B — backup
@@ -435,10 +442,12 @@ confirm the project is disposable.
 Preferred, ordered CLI path:
 
 ```powershell
-supabase link --project-ref hzpaxwnswiokkpxurlro
+supabase link --project-ref ediknwhkkiupzjjdeoof
 supabase db push --remote --dry-run
 supabase db push --remote
 ```
+
+**Do not substitute `hzpaxwnswiokkpxurlro`; it is Production.**
 
 `--remote` is required in CLI 3.x, which otherwise targets the local database.
 `--dry-run` lists pending migrations without applying them. The real push

@@ -2,7 +2,7 @@ export type Language = "sw" | "en";
 
 export type VehicleCategory = "boda_boda" | "bajaji" | "car";
 
-export type UserRole = "platform_owner" | "passenger" | "driver";
+export type UserRole = "platform_owner" | "super_admin" | "passenger" | "driver";
 
 export type AccountStatus = "active" | "suspended" | "deactivated";
 

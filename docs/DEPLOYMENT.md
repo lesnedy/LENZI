@@ -61,6 +61,12 @@ history you share.
 
 ### Option B — SQL editor
 
+> **Not an approved execution path in this repository state.**
+> `supabase/APPLY_ALL.sql` is **not approved for execution**. Use Option A after
+> an explicit apply approval, so migration history is recorded. The five
+> remediation migrations are applied to LENZI-DEV but are **not applied to
+> Production**.
+
 Run `supabase/APPLY_ALL.sql` once in the Supabase Dashboard → SQL Editor. It is
 generated from all nine files in `supabase/migrations/` in filename order and
 is wrapped in one transaction.

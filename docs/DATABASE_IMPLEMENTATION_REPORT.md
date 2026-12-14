@@ -1,5 +1,11 @@
 # LENZI — Database Implementation Report
 
+> **Environment correction (2026-12-13):** This document predates the DEV/PROD
+> split. Its references to `hzpaxwnswiokkpxurlro` as the development project are
+> wrong: that ref is **Production**. The approved development project is
+> **LENZI-DEV** `ediknwhkkiupzjjdeoof`. Follow `docs/ENVIRONMENT_SAFETY.md`; never
+> link to or apply anything against `hzpaxwnswiokkpxurlro`.
+
 **Date:** 2026-12-03
 **Target project:** LENZI
 **Project reference:** `hzpaxwnswiokkpxurlro`
@@ -251,8 +257,9 @@ All 28 physical tables have RLS enabled. Five compatibility views are
 
 ### Step A — confirm target
 
-1. Dashboard: project `hzpaxwnswiokkpxurlro` is named **LENZI**.
+1. Dashboard: project `ediknwhkkiupzjjdeoof` is named **LENZI-DEV**.
 2. Dashboard: confirm it is the **DEV** project and record the organization.
+   (`hzpaxwnswiokkpxurlro` is Production and must not be used.)
 3. Update `docs/PRE_APPLY_VERIFICATION.md`.
 
 ### Step B — backup
@@ -264,10 +271,12 @@ Create a database backup/snapshot, or confirm the project is disposable.
 Preferred:
 
 ```powershell
-supabase link --project-ref hzpaxwnswiokkpxurlro
+supabase link --project-ref ediknwhkkiupzjjdeoof
 supabase db push --remote --dry-run
 supabase db push --remote
 ```
+
+**Do not substitute `hzpaxwnswiokkpxurlro`; it is Production.**
 
 `--remote` is required in CLI 3.x, which otherwise targets the local database.
 `--dry-run` lists pending migrations without applying them. The real push
@@ -360,7 +369,8 @@ both are approved. No operation above is implicitly approved by this report.
 
 Reply with:
 
-1. Explicit confirmation that `hzpaxwnswiokkpxurlro` is the **DEV** project.
+1. Explicit confirmation that `ediknwhkkiupzjjdeoof` is the **DEV** project
+   (LENZI-DEV). `hzpaxwnswiokkpxurlro` is Production.
 2. The organization name (optional but useful for the record).
 3. Approval, or a request for changes, for the base schema and the Phase 2
    reconciliation.

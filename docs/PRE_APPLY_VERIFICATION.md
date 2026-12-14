@@ -1,5 +1,11 @@
 # LENZI — Pre-Apply Verification Report
 
+> **Environment correction (2026-12-13):** This document predates the DEV/PROD
+> split. Its references to `hzpaxwnswiokkpxurlro` as the development project are
+> wrong: that ref is **Production**. The approved development project is
+> **LENZI-DEV** `ediknwhkkiupzjjdeoof`. Follow `docs/ENVIRONMENT_SAFETY.md`; never
+> link to or apply anything against `hzpaxwnswiokkpxurlro`.
+
 **Date:** 2026-12-03
 **Scope:** Read-only verification before any DEV database operation.
 **Status:** No database write, auth user, owner bootstrap, fare publication or
@@ -542,7 +548,8 @@ Side effects:
 
 Nothing below is authorized yet:
 
-1. Confirm `hzpaxwnswiokkpxurlro` is the **DEV** project (Dashboard).
+1. Confirm `ediknwhkkiupzjjdeoof` is the **DEV** project (LENZI-DEV). The
+   historical `hzpaxwnswiokkpxurlro` reference in this document is Production.
 2. Approve applying `APPLY_ALL.sql`.
 3. Approve creating the three auth users.
 4. Approve `bootstrap_platform_owner`.

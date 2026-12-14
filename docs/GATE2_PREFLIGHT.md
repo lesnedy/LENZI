@@ -1,5 +1,11 @@
 # LENZI — Gate 2 preflight and execution blocker
 
+> **Environment correction (2026-12-13):** This document predates the DEV/PROD
+> split. Its references to `hzpaxwnswiokkpxurlro` as the development project are
+> wrong: that ref is **Production**. The approved development project is
+> **LENZI-DEV** `ediknwhkkiupzjjdeoof`. Follow `docs/ENVIRONMENT_SAFETY.md`; never
+> link to or apply anything against `hzpaxwnswiokkpxurlro`.
+
 **Date:** 2026-12-03
 **Status:** **STOPPED BEFORE EXECUTION.** No migration, DDL, DML, user, owner,
 fare or deployment action was performed.
@@ -24,8 +30,11 @@ contacted with a write request.
 
 ## 2. DEV classification
 
-**Recorded:** the operator's Gate 2 authorization states that
-`hzpaxwnswiokkpxurlro` is the **confirmed LENZI DEV project**.
+**Recorded at the time:** the operator's Gate 2 authorization stated that
+`hzpaxwnswiokkpxurlro` was the **confirmed LENZI DEV project**. **That
+attestation is now known to be wrong.** `hzpaxwnswiokkpxurlro` is Production.
+The approved development project is **LENZI-DEV** `ediknwhkkiupzjjdeoof`; see
+`docs/ENVIRONMENT_SAFETY.md`.
 
 **Independent verification:** **not possible in this environment.**
 
@@ -163,8 +172,9 @@ users, fares, E2E tests or deployment. Gate 3 remains unauthorized.
 The operator must provide one of:
 
 - **Preferred:** run `supabase login` and
-  `supabase link --project-ref hzpaxwnswiokkpxurlro` on this machine, so the CLI
-  has an access token and database credentials; or
+  `supabase link --project-ref ediknwhkkiupzjjdeoof` on this machine, so the CLI
+  has an access token and database credentials. **Do not use
+  `hzpaxwnswiokkpxurlro`; it is Production.** Alternatively,
 - set `SUPABASE_ACCESS_TOKEN` and the database password in the execution
   environment.
 

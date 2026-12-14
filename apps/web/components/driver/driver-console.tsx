@@ -22,6 +22,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  isVehicleScopedDocumentType,
+  validateDriverDocumentFile,
+} from "@/lib/documents/validation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { cn } from "@/lib/utils";
@@ -576,6 +580,7 @@ export function DriverConsole() {
                   userId={userId}
                   language={language}
                   documents={documents}
+                  vehicles={vehicles}
                   onSaved={loadDriver}
                   setError={setActionError}
                   setMessage={setActionMessage}
@@ -1070,6 +1075,7 @@ function DocumentUploader({
   userId,
   language,
   documents,
+  vehicles,
   onSaved,
   setError,
   setMessage,
@@ -1077,6 +1083,7 @@ function DocumentUploader({
   userId: string;
   language: Language;
   documents: DocumentRow[];
+  vehicles: VehicleRow[];
   onSaved: () => Promise<void>;
   setError: (message: string | null) => void;
   setMessage: (message: string | null) => void;
@@ -1084,8 +1091,10 @@ function DocumentUploader({
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
   const t = language === "sw" ? SW : EN;
   const [type, setType] = useState<string>("national_id");
+  const [vehicleId, setVehicleId] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const requiresVehicle = isVehicleScopedDocumentType(type);
 
   async function upload(event: React.FormEvent) {
     event.preventDefault();
@@ -1094,6 +1103,29 @@ function DocumentUploader({
     setError(null);
     setMessage(null);
     try {
+      // Re-check the session immediately before writing. RLS also enforces
+      // driver_id = auth.uid(), but this avoids writing under a stale UI state.
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user || auth.user.id !== userId) {
+        setError(
+          language === "sw"
+            ? "Kipindi chako kimeisha. Ingia tena kabla ya kupakia."
+            : "Your session changed. Sign in again before uploading.",
+        );
+        return;
+      }
+
+      const validation = validateDriverDocumentFile({
+        file,
+        documentType: type,
+        vehicleId: vehicleId || null,
+        allowedVehicleIds: vehicles.map((vehicle) => vehicle.id),
+      });
+      if (!validation.ok) {
+        setError(validation.message);
+        return;
+      }
+
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `${userId}/${type}/${Date.now()}-${safeName}`;
       const { error: uploadError } = await supabase.storage
@@ -1109,6 +1141,7 @@ function DocumentUploader({
         driver_id: userId,
         document_type: type,
         storage_path: path,
+        ...(requiresVehicle ? { vehicle_id: vehicleId } : {}),
       });
 
       if (insertError) {
@@ -1118,6 +1151,7 @@ function DocumentUploader({
 
       setMessage(t.documentSaved);
       setFile(null);
+      setVehicleId("");
       await onSaved();
     } finally {
       setUploading(false);
@@ -1155,7 +1189,7 @@ function DocumentUploader({
         })}
       </div>
 
-      <form onSubmit={upload} className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <form onSubmit={upload} className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <select
           value={type}
           onChange={(event) => setType(event.target.value)}
@@ -1167,6 +1201,24 @@ function DocumentUploader({
             </option>
           ))}
         </select>
+        {requiresVehicle && (
+          <select
+            value={vehicleId}
+            onChange={(event) => setVehicleId(event.target.value)}
+            required
+            aria-label={language === "sw" ? "Chombo" : "Vehicle"}
+            className="h-10 rounded-xl border border-sage-300 bg-white px-3 text-[12px] font-semibold text-ink"
+          >
+            <option value="">
+              {language === "sw" ? "Chagua chombo" : "Select vehicle"}
+            </option>
+            {vehicles.map((vehicle) => (
+              <option key={vehicle.id} value={vehicle.id}>
+                {CATEGORY_LABEL[vehicle.category][language]} · {vehicle.plate_number}
+              </option>
+            ))}
+          </select>
+        )}
         <label className="flex h-10 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-sage-300 bg-white px-3 text-[11px] text-graphite-500 hover:border-ink">
           <Camera size={14} />
           <span className="truncate">{file ? file.name : t.chooseFile}</span>
@@ -1179,14 +1231,24 @@ function DocumentUploader({
         </label>
         <button
           type="submit"
-          disabled={!file || uploading}
+          disabled={!file || uploading || (requiresVehicle && !vehicleId)}
           className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-[12px] font-bold text-white hover:bg-forest-800 disabled:opacity-50"
         >
           {uploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
           {t.upload}
         </button>
       </form>
-      <p className="mt-2 text-[10px] leading-4 text-graphite-400">{t.uploadNote}</p>
+      {requiresVehicle && vehicles.length === 0 && (
+        <p className="mt-2 text-[10px] leading-4 text-amber-700">
+          {language === "sw"
+            ? "Ongeza chombo kwanza kabla ya kupakia hati za chombo."
+            : "Add a vehicle first before uploading vehicle documents."}
+        </p>
+      )}
+      <p className="mt-2 text-[10px] leading-4 text-graphite-400">
+        {t.uploadNote} · {language === "sw" ? "Upeo 10 MiB" : "Max 10 MiB"} · JPEG,
+        PNG, WebP, PDF
+      </p>
     </div>
   );
 }

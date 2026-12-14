@@ -1,5 +1,11 @@
 # LENZI — Ripoti ya Ukaguzi na Hali ya Maendeleo
 
+> **Marekebisho ya mazingira (2026-12-13):** Nyaraka hii iliandikwa kabla ya
+> kutenganisha DEV na Production. Marejeo yake kwa `hzpaxwnswiokkpxurlro` kama
+> DEV si sahihi: ref hiyo ni **Production**. Project ya maendeleo ni
+> **LENZI-DEV** `ediknwhkkiupzjjdeoof`. Fuata `docs/ENVIRONMENT_SAFETY.md`;
+> usi-link au kuapply kitu chochote kwenye `hzpaxwnswiokkpxurlro`.
+
 **Tarehe:** 2026-12-03
 **Eneo:** Chunya, Mbeya — Tanzania
 **Sarafu:** TZS
@@ -56,7 +62,9 @@ Kwa hiyo migrations **hazijatumika** kwenye project hiyo. Web app inaonyesha
 fallback services, lakini booking haiwezi kufanya kazi.
 
 ### Kinachohitajika sasa
-1. **Thibitisha project `hzpaxwnswiokkpxurlro` ni DEV** kwenye Supabase Dashboard.
+1. **Tumia LENZI-DEV `ediknwhkkiupzjjdeoof`.** `hzpaxwnswiokkpxurlro` ni
+   **Production**; usi-link, usi-apply na usifanye test yoyote dhidi yake.
+   (Tarakibu ya awali hapa ilikuwa kosa.)
 2. **Idhini ya kuapply `supabase/APPLY_ALL.sql`** (hakuna DB password inayohitajika
    kwenye chat; endesha SQL Editor mwenyewe au toa idhini ya njia salama).
 3. **Fare za production** bado zinahitajika; dev defaults zimeidhinishwa tu.
