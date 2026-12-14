@@ -132,7 +132,7 @@ created_at:      2026-12-03T21:16:12.728321Z
 
 - All nine original reviewed migrations applied to LENZI-DEV only.
 - On 2026-12-13 the three Gate 2.6/2.7 migrations plus the scheduler and refund
-  migrations were applied to LENZI-DEV; migration history records **14 versions,
+  migrations were applied to LENZI-DEV; migration history records **17 versions,
   0 pending**.
 - `supabase db push` was the only apply mechanism.
 - Read-only post-apply schema, storage, data, history and advisor checks were
@@ -155,7 +155,7 @@ created_at:      2026-12-03T21:16:12.728321Z
 - No fare rules published.
 - No E2E ride lifecycle executed.
 - No deployment.
-- No Production database access or modification; the 14 migrations are **not**
+- No Production database access or modification; the 17 migrations are **not**
   applied to Production.
 - No live cross-user RLS/RPC matrix run.
 - No commit or push yet (local commit prepared after final verification).
@@ -651,7 +651,7 @@ Files added or changed by this work:
 ?? tests/
 ```
 
-- The LENZI-DEV database received the 14 migrations; Production received none.
+- The LENZI-DEV database received the 17 migrations; Production received none.
 - No migration file that had already been applied was edited.
 - `supabase/.temp` is gitignored local link state and points to LENZI-DEV.
 - `apps/web/.env.local` is gitignored and points to LENZI-DEV.
@@ -730,7 +730,7 @@ approval before any of the following:
 ### Follow-ups and remaining gates
 
 - [x] Commit `supabase/config.jsonc` / the `config.toml` removal locally.
-- [ ] Apply the 14 migrations to Production inside an explicit change window.
+- [ ] Apply the 17 migrations to Production inside an explicit change window.
 - [ ] Update `supabase/verify_schema.sql` so it runs in one pass through the CLI
       (`extensions.geometry` qualification and a single result set).
 - [ ] Run the behavioral authorization matrix in
@@ -769,7 +769,8 @@ Requested: usable login accounts, real vehicle photos and a real Chunya map.
 
 - **Accounts.** One passenger and one approved driver exist on LENZI-DEV.
   Credentials, creation method and removal steps are in
-  `docs/DEMO_ACCOUNTS.md`. No rides, fares, payments or payouts were created.
+  `docs/DEMO_ACCOUNTS.md`. No rides, payments or payouts were created; fare
+  rules were added separately in §16.
 - **Login UI.** `/auth/login` shows a quick-sign-in card for those accounts in
   development. The card is excluded from production builds unless
   `NEXT_PUBLIC_DEMO_MODE=true`.
@@ -779,5 +780,32 @@ Requested: usable login accounts, real vehicle photos and a real Chunya map.
   centred on Chunya and converts clicks into real coordinates. The SVG mock and
   `components/landing/vehicle-art.tsx` were removed.
 - **Checks.** `npm run check` passes (tests, lint, typecheck, production build).
-- **Production impact.** None. Production has not been contacted; the 14
+- **Production impact.** None. Production has not been contacted; the 17
   migrations remain unapplied there.
+
+---
+
+## 16. Distance fare and map endpoint picker (2026-12-14)
+
+Requested: fares calculated automatically from distance at TZS 2,000 per km,
+and map selection of both the start and the destination.
+
+- **Fare rules.** `20261214120000_distance_fare_2000_per_km.sql` seeds three
+  active Chunya rules (boda, bajaji, car): base `0`, per km `2000`, per minute
+  `0`, minimum `2000`, rounding `50`, commission `0.15`. See `docs/FARES.md`.
+- **Two live bugs fixed.** `quote_ride` raised
+  `st_contains(geography, geography) does not exist` and then
+  `round(double precision, integer) does not exist`, so no quote had ever
+  succeeded. Fixed in `20261214121000_quote_ride_geography_area_fix.sql` and
+  `20261214122000_quote_ride_numeric_distance_fix.sql`.
+- **Verified on DEV.** Anonymous `quote_ride` returns `perKm = 2000`:
+  0.40 km → TZS 2,000 (minimum), 4.11 km → TZS 8,250, 7.61 km → TZS 15,250.
+- **Map picker.** `ChunyaMap` now sets both endpoints: chip A (Kuanzia) then
+  chip B (Mwisho), auto-advancing after the start is placed, with A/B markers,
+  a dashed route line and automatic fit-to-bounds. Text follows the SW/EN
+  toggle.
+- **Fare UI.** Zero base/time rows are hidden, the distance row shows the km,
+  and the rate line shows `TZS 2,000 / km` plus the minimum.
+- **Migration count.** 17 versions applied to LENZI-DEV, 0 pending. Production
+  remains untouched.
+- **No rides created.** All checks used `quote_ride`, which is read-only.

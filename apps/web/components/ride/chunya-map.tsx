@@ -11,32 +11,67 @@ const SERVICE_RADIUS_M = 12000;
 type Map = import("leaflet").Map;
 type LayerGroup = import("leaflet").LayerGroup;
 
+export type MapPickTarget = "pickup" | "dropoff";
+
+const LABELS = {
+  sw: {
+    pickup: "Kuanzia",
+    dropoff: "Mwisho",
+    hintPickup: "Gusa ramani kuweka mahali pa kuanzia",
+    hintDropoff: "Gusa ramani kuweka unakokwenda",
+    live: "Ramani hai · OpenStreetMap",
+  },
+  en: {
+    pickup: "Start",
+    dropoff: "Destination",
+    hintPickup: "Tap the map to set the start point",
+    hintDropoff: "Tap the map to set the destination",
+    live: "Live map · OpenStreetMap",
+  },
+} as const;
+
 /**
- * Live OpenStreetMap view of the Chunya pilot area. Pickup and drop-off are
- * plotted as real coordinates and the backend still validates the service area
- * and computes the authoritative distance.
+ * Live OpenStreetMap view of the Chunya pilot area. With `onPick`, tapping the
+ * map sets the active endpoint (start or destination), like a map picker in a
+ * ride-hailing app. Coordinates are still validated by the backend, which also
+ * computes the authoritative distance and fare.
  */
 export function ChunyaMap({
   pickup,
   dropoff,
   onPick,
+  language = "sw",
   className,
 }: {
   pickup: LatLng | null;
   dropoff: LatLng | null;
-  onPick?: (point: LatLng) => void;
+  onPick?: (point: LatLng, target: MapPickTarget) => void;
+  language?: "sw" | "en";
   className?: string;
 }) {
+  const labels = LABELS[language];
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const overlayRef = useRef<LayerGroup | null>(null);
   const onPickRef = useRef(onPick);
+  const targetRef = useRef<MapPickTarget>("pickup");
+  const [chosenTarget, setChosenTarget] = useState<MapPickTarget | null>(null);
   const [ready, setReady] = useState(false);
   const [tilesFailed, setTilesFailed] = useState(false);
+
+  const interactive = Boolean(onPick);
+
+  // Start first, then destination. Once both exist the user's chosen chip
+  // stays selected until the form is reset.
+  const target: MapPickTarget = !pickup ? "pickup" : (chosenTarget ?? "dropoff");
 
   useEffect(() => {
     onPickRef.current = onPick;
   }, [onPick]);
+
+  useEffect(() => {
+    targetRef.current = target;
+  }, [target]);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,10 +122,15 @@ export function ChunyaMap({
       overlayRef.current = L.layerGroup().addTo(map);
 
       map.on("click", (event) => {
-        onPickRef.current?.({
+        const callback = onPickRef.current;
+        if (!callback) return;
+        const point = {
           lat: Number(event.latlng.lat.toFixed(5)),
           lng: Number(event.latlng.lng.toFixed(5)),
-        });
+        };
+        const active = targetRef.current;
+        callback(point, active);
+        if (active === "pickup") setChosenTarget("dropoff");
       });
 
       setReady(true);
@@ -110,10 +150,23 @@ export function ChunyaMap({
 
     void (async () => {
       const L = (await import("leaflet")).default;
+      const map = mapRef.current;
       const overlay = overlayRef.current;
-      if (cancelled || !overlay) return;
+      if (cancelled || !map || !overlay) return;
 
       overlay.clearLayers();
+
+      const endpointIcon = (letter: "A" | "B", active: MapPickTarget) =>
+        L.divIcon({
+          className: "",
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+          html: `<span style="display:grid;place-items:center;width:30px;height:30px;border-radius:9999px;background:${
+            active === "pickup" ? "#B7F34A" : "#101B2D"
+          };color:${
+            active === "pickup" ? "#101B2D" : "#B7F34A"
+          };border:2px solid #fff;box-shadow:0 6px 16px rgba(16,27,45,.35);font:800 12px/1 ui-sans-serif,system-ui;">${letter}</span>`,
+        });
 
       if (pickup && dropoff) {
         L.polyline(
@@ -132,36 +185,40 @@ export function ChunyaMap({
       }
 
       if (pickup) {
-        L.circleMarker([pickup.lat, pickup.lng], {
-          radius: 8,
-          color: "#ffffff",
-          weight: 2.5,
-          fillColor: "#B7F34A",
-          fillOpacity: 1,
+        L.marker([pickup.lat, pickup.lng], {
+          icon: endpointIcon("A", "pickup"),
+          keyboard: false,
+          zIndexOffset: 400,
         })
-          .bindTooltip("Pickup", { direction: "top", offset: [0, -8] })
+          .bindTooltip(labels.pickup, { direction: "top", offset: [0, -14] })
           .addTo(overlay);
       }
 
       if (dropoff) {
-        L.circleMarker([dropoff.lat, dropoff.lng], {
-          radius: 8,
-          color: "#B7F34A",
-          weight: 2.5,
-          fillColor: "#101B2D",
-          fillOpacity: 1,
+        L.marker([dropoff.lat, dropoff.lng], {
+          icon: endpointIcon("B", "dropoff"),
+          keyboard: false,
+          zIndexOffset: 400,
         })
-          .bindTooltip("Drop-off", { direction: "top", offset: [0, -8] })
+          .bindTooltip(labels.dropoff, { direction: "top", offset: [0, -14] })
           .addTo(overlay);
+      }
+
+      if (pickup && dropoff) {
+        map.fitBounds(
+          [
+            [pickup.lat, pickup.lng],
+            [dropoff.lat, dropoff.lng],
+          ],
+          { padding: [48, 48], maxZoom: 15 },
+        );
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [pickup, dropoff, ready]);
-
-  const interactive = Boolean(onPick);
+  }, [pickup, dropoff, ready, labels.pickup, labels.dropoff]);
 
   return (
     <div
@@ -171,21 +228,59 @@ export function ChunyaMap({
         className,
       )}
     >
-      <div ref={containerRef} className="absolute inset-0 z-0" aria-label="OpenStreetMap map of Chunya" />
+      <div
+        ref={containerRef}
+        className="absolute inset-0 z-0"
+        aria-label="OpenStreetMap map of Chunya"
+      />
 
       {tilesFailed && (
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] rounded-xl bg-white/95 px-3 py-2 text-[11px] font-semibold text-graphite-500 shadow-sm">
+        <div className="pointer-events-none absolute inset-x-3 top-16 z-[500] rounded-xl bg-white/95 px-3 py-2 text-[11px] font-semibold text-graphite-500 shadow-sm">
           Map tiles could not load. Check the connection and refresh.
         </div>
       )}
 
-      <span className="pointer-events-none absolute right-3 top-3 z-[500] rounded-full bg-forest-950/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-lime backdrop-blur">
-        Chunya pilot
-      </span>
+      {interactive && (
+        <div className="absolute left-1/2 top-3 z-[500] flex -translate-x-1/2 items-center gap-1 rounded-full border border-sage-200 bg-white/95 p-1 shadow-sm backdrop-blur">
+          {(["pickup", "dropoff"] as const).map((item) => {
+            const active = target === item;
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setChosenTarget(item)}
+                aria-pressed={active}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors",
+                  active
+                    ? item === "pickup"
+                      ? "bg-ink text-white"
+                      : "bg-leaf text-ink"
+                    : "text-graphite-500 hover:text-ink",
+                )}
+              >
+                <span
+                  className={cn(
+                    "grid h-4 w-4 place-items-center rounded-full text-[9px] font-extrabold",
+                    item === "pickup" ? "bg-leaf text-ink" : "bg-ink text-lime",
+                  )}
+                >
+                  {item === "pickup" ? "A" : "B"}
+                </span>
+                {item === "pickup" ? labels.pickup : labels.dropoff}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[500] flex items-center justify-between gap-3">
         <span className="rounded-full bg-white/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-graphite-500 backdrop-blur">
-          {interactive ? "Tap the map to set drop-off" : "Live map · OpenStreetMap"}
+          {interactive
+            ? target === "pickup"
+              ? labels.hintPickup
+              : labels.hintDropoff
+            : labels.live}
         </span>
       </div>
     </div>

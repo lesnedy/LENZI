@@ -15,10 +15,10 @@
 
 ## 1. Scope
 
-Apply the 14 migrations in `supabase/migrations/` to Production in filename
+Apply the 17 migrations in `supabase/migrations/` to Production in filename
 order, enable the offer-expiry scheduler, then deploy the web app.
 
-The five newest migrations are:
+The eight newest migrations are:
 
 | Version | File |
 |---|---|
@@ -27,8 +27,11 @@ The five newest migrations are:
 | `20261204091000` | `20261204091000_ride_transition_and_driver_counters.sql` |
 | `20261204092000` | `20261204092000_expire_stale_offers_scheduler.sql` |
 | `20261204093000` | `20261204093000_refund_earning_reversal.sql` |
+| `20261214120000` | `20261214120000_distance_fare_2000_per_km.sql` |
+| `20261214121000` | `20261214121000_quote_ride_geography_area_fix.sql` |
+| `20261214122000` | `20261214122000_quote_ride_numeric_distance_fix.sql` |
 
-All 14 are already applied and verified on LENZI-DEV.
+All 17 are already applied and verified on LENZI-DEV.
 
 ## 2. Preconditions
 
@@ -94,7 +97,7 @@ After the apply:
 npx supabase migration list --remote
 ```
 
-Expected: all 14 versions recorded, 0 pending.
+Expected: all 17 versions recorded, 0 pending.
 
 Then leave the temporary directory and delete it so its `.temp` link state does
 not persist:

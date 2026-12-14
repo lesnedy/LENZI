@@ -37,6 +37,8 @@ interface ServiceTypeRow {
 
 interface QuoteBreakdown {
   baseFare: number;
+  perKm?: number;
+  minimumFare?: number;
   distanceFare: number;
   timeFare: number;
   subtotal: number;
@@ -353,7 +355,13 @@ export function RidePlanner() {
     );
   }
 
-  function pickDropoff(point: LatLng) {
+  function pickPoint(point: LatLng, target: "pickup" | "dropoff") {
+    if (target === "pickup") {
+      setPickup(point);
+      setPickupAddress(`${t.pinnedAddress} (${point.lat}, ${point.lng})`);
+      setGeoError(null);
+      return;
+    }
     setDropoff(point);
     setDropoffAddress(`${t.pinnedAddress} (${point.lat}, ${point.lng})`);
   }
@@ -622,7 +630,8 @@ export function RidePlanner() {
               <ChunyaMap
                 pickup={pickup}
                 dropoff={dropoff}
-                onPick={pickDropoff}
+                onPick={pickPoint}
+                language={language}
                 className="h-[320px] sm:h-[360px]"
               />
               <p className="flex items-start gap-2 px-1 text-[11px] leading-5 text-graphite-400">
@@ -663,12 +672,22 @@ export function RidePlanner() {
                     </div>
 
                     <dl className="mt-4 space-y-2 border-t border-sage-100 pt-4 text-[12px]">
-                      <Row label={t.base} value={formatTzs(quote.fareBreakdown.baseFare, language)} />
+                      {quote.fareBreakdown.baseFare > 0 && (
+                        <Row
+                          label={t.base}
+                          value={formatTzs(quote.fareBreakdown.baseFare, language)}
+                        />
+                      )}
                       <Row
-                        label={t.distance}
+                        label={`${t.distance} · ${quote.distanceKm.toFixed(1)} km`}
                         value={formatTzs(quote.fareBreakdown.distanceFare, language)}
                       />
-                      <Row label={t.time} value={formatTzs(quote.fareBreakdown.timeFare, language)} />
+                      {quote.fareBreakdown.timeFare > 0 && (
+                        <Row
+                          label={t.time}
+                          value={formatTzs(quote.fareBreakdown.timeFare, language)}
+                        />
+                      )}
                       {quote.fareBreakdown.minimumApplied && (
                         <p className="text-[11px] text-graphite-400">{t.minimumApplied}</p>
                       )}
@@ -677,6 +696,18 @@ export function RidePlanner() {
                         <span>{formatTzs(quote.fareBreakdown.total, language)}</span>
                       </div>
                     </dl>
+                    {quote.fareBreakdown.perKm ? (
+                      <p className="mt-2 text-[11px] text-graphite-400">
+                        {language === "sw" ? "Kiwango" : "Rate"}:{" "}
+                        {formatTzs(quote.fareBreakdown.perKm, language)} / km
+                        {quote.fareBreakdown.minimumFare
+                          ? ` · ${language === "sw" ? "kiwango cha chini" : "minimum"} ${formatTzs(
+                              quote.fareBreakdown.minimumFare,
+                              language,
+                            )}`
+                          : ""}
+                      </p>
+                    ) : null}
                     <p className="mt-3 text-[11px] leading-4 text-graphite-400">{t.fareNote}</p>
                   </>
                 ) : quoteState === "error" ? (
@@ -911,6 +942,7 @@ function RideStatusPanel({
         <ChunyaMap
           pickup={{ lat: ride.pickup.lat, lng: ride.pickup.lng }}
           dropoff={{ lat: ride.dropoff.lat, lng: ride.dropoff.lng }}
+          language={language}
           className="h-[340px]"
         />
         {ride.driverLocation && (
@@ -1076,7 +1108,7 @@ const SW = {
   confirm: "Thibitisha safari",
   requesting: "Tunatuma ombi…",
   confirmNote: "Ombi litaenda kwa madereva waliothibitishwa waliokaribu. Hakuna malipo yanayotozwa sasa.",
-  mapHint: "Gusa ramani kuweka mahali pa mwisho. Ramani hii ni ya mfano; mfumo huhakiki kuratibu.",
+  mapHint: "Gusa ramani kuweka kuanzia (A) na unakokwenda (B). Mfumo huhesabu umbali na bei kwa kila kilomita.",
   rideId: "Namba ya safari",
   refresh: "Sasisha",
   fareLabel: "Bei",
@@ -1141,7 +1173,7 @@ const EN: typeof SW = {
   confirm: "Confirm ride",
   requesting: "Sending request…",
   confirmNote: "Your request goes to nearby verified drivers. No payment is taken now.",
-  mapHint: "Tap the map to place the destination. This map is illustrative; the platform validates the coordinates.",
+  mapHint: "Tap the map to set the start (A) and destination (B). The platform calculates distance and fare per kilometre.",
   rideId: "Ride number",
   refresh: "Refresh",
   fareLabel: "Fare",
