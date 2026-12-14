@@ -20,7 +20,7 @@
 | Area | State | Ready? |
 |---|---|---|
 | Environment separation (DEV/PROD) | Canonical mapping and read-only guard in place | Yes |
-| Schema on LENZI-DEV | Eighteen migrations applied and verified | Yes (DEV only) |
+| Schema on LENZI-DEV | Nineteen migrations applied and verified | Yes (DEV only) |
 | Security remediation migration | Applied to DEV, verified | Yes (DEV only) |
 | Driver document integrity migration | Applied to DEV | Yes (DEV only) |
 | Ride transition/counter migration | Applied to DEV | Yes (DEV only) |
@@ -70,7 +70,7 @@ path.
 
 ### 3.1 Migrations applied to LENZI-DEV
 
-Five were applied on **2026-12-13** and four on **2026-12-14** through
+Five were applied on **2026-12-13** and five on **2026-12-14** through
 `supabase db push`; all are recorded in
 `supabase_migrations.schema_migrations`. None is applied to Production.
 
@@ -85,10 +85,11 @@ Five were applied on **2026-12-13** and four on **2026-12-14** through
 | `20261214121000_quote_ride_geography_area_fix.sql` | Use `ST_Covers` for geography boundaries instead of the non-existent `ST_Contains(geography, geography)` | Applied to DEV |
 | `20261214122000_quote_ride_numeric_distance_fix.sql` | Cast the haversine distance to `numeric` before `round(..., 2)` | Applied to DEV |
 | `20261214123000_per_service_fare_tiers.sql` | Price boda at 2,000, bajaji at 3,000 and car at 4,000 per km; add the public `fare_catalogue()` RPC | Applied to DEV |
+| `20261214125000_driver_self_service_profile.sql` | Add `ensure_driver_profile()` so a passenger choosing "Become a driver" gets a driver profile before saving vehicles/documents; promote to driver on application submit | Applied to DEV |
 
-All nine are additive or `create or replace` and change no table row (except
+All ten are additive or `create or replace` and change no table row (except
 the intended fare-rule rows), policy, storage object or enum. Migration
-history on DEV now records **18 versions, 0 pending**.
+history on DEV now records **19 versions, 0 pending**.
 
 ### 3.2 ACL matrix (after the security remediation)
 
@@ -305,7 +306,7 @@ Production.
 
 ## 6. Data, RLS and storage readiness
 
-- Eighteen migrations are applied on LENZI-DEV; **29 public tables, all 29 with
+- Nineteen migrations are applied on LENZI-DEV; **29 public tables, all 29 with
   RLS enabled**. `driver_balance_adjustments` is the new recovery-ledger table.
 - Business tables are empty: no users, owners, fares, rides, payments or
   payouts. `admin_audit_logs` has 10 reference-data audit rows.
@@ -333,7 +334,7 @@ Production.
 ### After the DEV apply — done 2026-12-13
 
 - [x] `supabase db push` completed with exit 0.
-- [x] `supabase migration list --remote` shows all 18 versions recorded and none
+- [x] `supabase migration list --remote` shows all 19 versions recorded and none
       pending.
 - [x] Post-apply ACL query: `anon` EXECUTE only on `quote_ride`,
       `authenticated` EXECUTE on 25 (not `expire_stale_offers`), and
@@ -351,7 +352,7 @@ Production.
 
 - [ ] Obtain the exact Production change window and explicit approval.
 - [ ] Take a Production snapshot/backup before applying.
-- [ ] Apply the same 18 migrations to Production in filename order.
+- [ ] Apply the same 19 migrations to Production in filename order.
 - [ ] Publish the production fare rules for all three services and the
       operating area.
 - [ ] Enable and monitor the offer-expiry scheduler on Production.
@@ -384,7 +385,7 @@ The live matrix remains a hard gate before Production.
 ## 9. Explicit safety confirmation
 
 - Production `hzpaxwnswiokkpxurlro` was not contacted or modified.
-- The 18 migrations were applied to **LENZI-DEV only** through
+- The 19 migrations were applied to **LENZI-DEV only** through
   `supabase db push`; none is applied to Production.
 - No `APPLY_ALL.sql` or manual migration SQL was run.
 - No users, owners, fares, rides, payments, payouts or test data remain. The

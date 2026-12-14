@@ -132,7 +132,7 @@ created_at:      2026-12-03T21:16:12.728321Z
 
 - All nine original reviewed migrations applied to LENZI-DEV only.
 - On 2026-12-13 the three Gate 2.6/2.7 migrations plus the scheduler and refund
-  migrations were applied to LENZI-DEV; migration history records **18 versions,
+  migrations were applied to LENZI-DEV; migration history records **19 versions,
   0 pending**.
 - `supabase db push` was the only apply mechanism.
 - Read-only post-apply schema, storage, data, history and advisor checks were
@@ -155,7 +155,7 @@ created_at:      2026-12-03T21:16:12.728321Z
 - No fare rules published.
 - No E2E ride lifecycle executed.
 - No deployment.
-- No Production database access or modification; the 18 migrations are **not**
+- No Production database access or modification; the 19 migrations are **not**
   applied to Production.
 - No live cross-user RLS/RPC matrix run.
 - No commit or push yet (local commit prepared after final verification).
@@ -651,7 +651,7 @@ Files added or changed by this work:
 ?? tests/
 ```
 
-- The LENZI-DEV database received the 18 migrations; Production received none.
+- The LENZI-DEV database received the 19 migrations; Production received none.
 - No migration file that had already been applied was edited.
 - `supabase/.temp` is gitignored local link state and points to LENZI-DEV.
 - `apps/web/.env.local` is gitignored and points to LENZI-DEV.
@@ -730,7 +730,7 @@ approval before any of the following:
 ### Follow-ups and remaining gates
 
 - [x] Commit `supabase/config.jsonc` / the `config.toml` removal locally.
-- [ ] Apply the 18 migrations to Production inside an explicit change window.
+- [ ] Apply the 19 migrations to Production inside an explicit change window.
 - [ ] Update `supabase/verify_schema.sql` so it runs in one pass through the CLI
       (`extensions.geometry` qualification and a single result set).
 - [ ] Run the behavioral authorization matrix in
@@ -836,7 +836,34 @@ attractive service picker.
   the selected card. The landing vehicle cards show the same live rates.
 - **Fare summary.** The distance row reads `8.3 km × TZS 4,000` and the service
   chip uses a per-service accent colour.
-- **Migration count.** 18 versions applied to LENZI-DEV, 0 pending. Production
-  remains untouched.
+- **Migration count.** 18 versions were applied to LENZI-DEV at this point
+  (19 after §18), 0 pending. Production remains untouched.
 - **No rides created.** All checks used `quote_ride` and `fare_catalogue`, both
   read-only.
+
+---
+
+## 18. Driver self-service profile fix (2026-12-14)
+
+Reported: saving a vehicle on `/driver` failed with
+`insert or update on table "vehicles" violates foreign key constraint
+"vehicles_driver_id_fkey"`.
+
+- **Cause.** Only sign-ups that declared `role=driver` were provisioned with a
+  `driver_profiles` row. `vehicles.driver_id` references
+  `driver_profiles(user_id)`, so a passenger who chose "Become a driver" had
+  nothing to reference and every vehicle or document write failed.
+- **Fix.** `20261214125000_driver_self_service_profile.sql` adds the
+  idempotent, authenticated RPC `ensure_driver_profile()`, which self-heals the
+  `profiles` and `driver_profiles` rows for the caller. The driver console calls
+  it on mount, and again before vehicle and document writes.
+- **Role.** Submitting a complete application promotes the account from
+  `passenger` to `driver`. The profile guard now permits only that one
+  self-upgrade; `platform_owner` still cannot be self-assigned.
+- **Verified on DEV.** Signed in as the passenger demo account (0 driver
+  profiles): ensure created the draft row, a test bajaji inserted as `pending`,
+  and a PATCH to `role=platform_owner` returned `passenger`. The test vehicle
+  and temporary driver profile were deleted afterwards, restoring the demo
+  passenger exactly.
+- **Migration count.** 19 versions applied to LENZI-DEV, 0 pending. Production
+  remains untouched.

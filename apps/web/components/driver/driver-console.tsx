@@ -134,6 +134,7 @@ export function DriverConsole() {
   const [language, setLanguage] = useState<Language>("sw");
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(!supabase);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   const [driver, setDriver] = useState<DriverRow | null>(null);
   const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
@@ -146,6 +147,14 @@ export function DriverConsole() {
   const watchRef = useRef<number | null>(null);
 
   const t = language === "sw" ? SW : EN;
+
+  const ensureDriverProfile = useCallback(async () => {
+    if (!supabase) return;
+    // A passenger who chooses "Become a driver" has no driver_profiles row yet.
+    // This idempotent RPC creates it so vehicles and documents can reference it.
+    const { error } = await supabase.rpc("ensure_driver_profile");
+    if (error) setActionError(error.message);
+  }, [supabase]);
 
   const loadDriver = useCallback(async () => {
     if (!supabase || !userId) return;
@@ -220,9 +229,20 @@ export function DriverConsole() {
 
   useEffect(() => {
     if (!userId) return;
-    const timer = setTimeout(() => void loadDriver(), 0);
-    return () => clearTimeout(timer);
-  }, [userId, loadDriver]);
+    let active = true;
+    void (async () => {
+      try {
+        await ensureDriverProfile();
+        if (!active) return;
+        await loadDriver();
+      } finally {
+        if (active) setLoadedUserId(userId);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [userId, ensureDriverProfile, loadDriver]);
 
   const loadOffers = useCallback(async () => {
     if (!supabase) return;
@@ -364,11 +384,12 @@ export function DriverConsole() {
     if (!supabase) return;
     await supabase.auth.signOut();
     setUserId(null);
+    setLoadedUserId(null);
     setDriver(null);
     setActiveRide(null);
   }
 
-  if (!authReady) {
+  if (!authReady || (userId && loadedUserId !== userId)) {
     return (
       <div className="grid min-h-[60vh] place-items-center">
         <Loader2 className="animate-spin text-deep" />
@@ -1003,6 +1024,10 @@ function VehicleForm({
     setError(null);
     setMessage(null);
     try {
+      // Defensive: the page provisions the profile on mount, but a fast submit
+      // or a stale tab could still beat that request.
+      await supabase.rpc("ensure_driver_profile");
+
       const { error } = await supabase.from("vehicles").insert({
         driver_id: userId,
         category,
@@ -1128,6 +1153,10 @@ function DocumentUploader({
 
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `${userId}/${type}/${Date.now()}-${safeName}`;
+
+      // Same FK guarantee as the vehicle form.
+      await supabase.rpc("ensure_driver_profile");
+
       const { error: uploadError } = await supabase.storage
         .from("driver-documents")
         .upload(path, file, { contentType: file.type, upsert: false });

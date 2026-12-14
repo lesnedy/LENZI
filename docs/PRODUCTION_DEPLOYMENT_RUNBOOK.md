@@ -15,10 +15,10 @@
 
 ## 1. Scope
 
-Apply the 18 migrations in `supabase/migrations/` to Production in filename
+Apply the 19 migrations in `supabase/migrations/` to Production in filename
 order, enable the offer-expiry scheduler, then deploy the web app.
 
-The nine newest migrations are:
+The ten newest migrations are:
 
 | Version | File |
 |---|---|
@@ -31,6 +31,7 @@ The nine newest migrations are:
 | `20261214121000` | `20261214121000_quote_ride_geography_area_fix.sql` |
 | `20261214122000` | `20261214122000_quote_ride_numeric_distance_fix.sql` |
 | `20261214123000` | `20261214123000_per_service_fare_tiers.sql` |
+| `20261214125000` | `20261214125000_driver_self_service_profile.sql` |
 
 All 18 are already applied and verified on LENZI-DEV.
 
@@ -98,7 +99,7 @@ After the apply:
 npx supabase migration list --remote
 ```
 
-Expected: all 18 versions recorded, 0 pending.
+Expected: all 19 versions recorded, 0 pending.
 
 Then leave the temporary directory and delete it so its `.temp` link state does
 not persist:
@@ -203,7 +204,7 @@ There is no down migration for the five new files.
 Stop and escalate if any of these occurs:
 
 - The dry-run lists an unexpected migration or skips one.
-- Migration history on Production does not match the expected 14.
+- Migration history on Production does not match the expected 19.
 - Any advisor `ERROR` appears.
 - `pg_cron` is unavailable or the job does not become active.
 - A business table is unexpectedly non-empty in a way that suggests the wrong
