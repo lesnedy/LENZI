@@ -26,6 +26,12 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     email: "dereva@lenzi.co.tz",
     password: "LenziDemo2026!",
   },
+  {
+    label: "Msimamizi · Admin",
+    description: "Verify drivers, pricing and platform health",
+    email: "admin@lenzi.co.tz",
+    password: "LenziDemo2026!",
+  },
 ];
 
 export default function LoginPage() {

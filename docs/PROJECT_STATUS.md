@@ -867,3 +867,23 @@ Reported: saving a vehicle on `/driver` failed with
   passenger exactly.
 - **Migration count.** 19 versions applied to LENZI-DEV, 0 pending. Production
   remains untouched.
+
+---
+
+## 19. Admin verification account (2026-12-14)
+
+Requested: sign in as the platform administrator to verify drivers.
+
+- **Account.** `admin@lenzi.co.tz` / `LenziDemo2026!` (`LENZI Admin`) exists on
+  LENZI-DEV with `profiles.role = 'platform_owner'`, `status = 'active'`. The
+  Auth user was created with the service role and the role patched afterwards;
+  the sign-up trigger cannot and does not grant `platform_owner`. Added to the
+  dev-only quick-sign-in card on `/auth/login` and to `docs/DEMO_ACCOUNTS.md`.
+- **Verified on DEV.** A temporary passenger account saved a vehicle and three
+  documents and submitted an application; the admin signed in through the card,
+  opened **Madereva** and clicked **Idhinisha**. The driver and vehicle became
+  `approved`, the role became `driver`, and the driver could consent to
+  location and go `online`. The temporary driver, vehicle and documents were
+  removed afterwards (0 leftover rows). No rides or payments were created;
+  Production was not contacted. Close the admin session before working as a
+  driver in another tab.

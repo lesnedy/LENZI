@@ -7,9 +7,12 @@ Production (`hzpaxwnswiokkpxurlro`) was not contacted.
 | --- | --- | --- | --- |
 | Passenger (abiria) | `abiria@lenzi.co.tz` | `LenziDemo2026!` | Asha Mwakyusa, `+255754000111` |
 | Driver (dereva) | `dereva@lenzi.co.tz` | `LenziDemo2026!` | Juma Mwinyi, `+255754000222` |
+| Admin (msimamizi) | `admin@lenzi.co.tz` | `LenziDemo2026!` | LENZI Admin, `platform_owner` |
 
 The driver profile is `approved`, holds licence `DL-CHUNYA-4471`, and owns one
-verified vehicle: Toyota IST 2016, white, plate `MC 447 DEF`, 4 seats.
+verified vehicle: Toyota IST 2016, white, plate `MC 447 DEF`, 4 seats. The admin
+signs in to `/admin` and can approve, reject or suspend drivers on the
+**Madereva** tab.
 
 ## How they were created
 
@@ -19,9 +22,24 @@ verified vehicle: Toyota IST 2016, white, plate `MC 447 DEF`, 4 seats.
   `language` (`sw`), so the existing `handle_new_user` trigger provisioned
   `profiles` and `driver_profiles`.
 - Approval fields and the vehicle row were written with the service role. The
-  driver profile is the only row whose `approval_status` is not `draft`.
-- Sign-in was verified with the password grant for both accounts; each returned
-  a valid session.
+  demo driver profile is the only seeded row whose `approval_status` is not
+  `draft`.
+- The admin account was created the same way, then its `profiles` row was
+  patched with the service role to `role = 'platform_owner'`, `status =
+  'active'` (the sign-up trigger only ever provisions `passenger` or `driver`).
+- Sign-in was verified with the password grant for all three accounts; each
+  returned a valid session.
+
+## Licence workflow verified on DEV
+
+On 2026-12-14 a temporary driver account (`verify.driver.5855@lenzi.co.tz`)
+was created as a passenger, given a vehicle and the three required documents,
+and submitted. In the admin console **Madereva** tab the admin clicked
+**Idhinisha**: the driver and vehicle became `approved`, the account was
+promoted to `role = driver`, and the driver could give location consent and go
+`online` (admin metrics showed 2 approved, 2 online). The temporary auth user,
+profile, driver profile, vehicle and documents were then deleted; leftover
+rows confirmed 0. The demo driver and passenger were not modified by this test.
 
 No fares, rides, payments, payouts, documents or balance entries were created.
 The accounts contain no trip history.
@@ -47,7 +65,11 @@ Run against LENZI-DEV only:
 
 ```sql
 delete from auth.users
-where email in ('abiria@lenzi.co.tz', 'dereva@lenzi.co.tz');
+where email in (
+  'abiria@lenzi.co.tz',
+  'dereva@lenzi.co.tz',
+  'admin@lenzi.co.tz'
+);
 ```
 
 `profiles`, `driver_profiles` and `vehicles` cascade from `auth.users`, so the
