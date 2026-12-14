@@ -3,6 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { formatTzs } from "@lenzi/shared";
+import { useEffect, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { useLanguage } from "@/providers/language-provider";
 
 const photos = [
@@ -20,8 +24,33 @@ const photos = [
   },
 ] as const;
 
+const SERVICE_CODES = ["boda_boda", "bajaji", "car"] as const;
+
 export function VehiclesSection() {
-  const { copy } = useLanguage();
+  const { copy, language } = useLanguage();
+  const [rates, setRates] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    let active = true;
+    supabase
+      .rpc("fare_catalogue")
+      .then(({ data, error }) => {
+        if (!active || error || !Array.isArray(data)) return;
+        const next: Record<string, number> = {};
+        for (const row of data as { service_code: string; per_km: number }[]) {
+          if (next[row.service_code] === undefined) {
+            next[row.service_code] = row.per_km;
+          }
+        }
+        setRates(next);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section id="vehicles" className="scroll-mt-24 bg-mist py-20 md:py-28">
@@ -68,6 +97,21 @@ export function VehiclesSection() {
                 <span className="absolute right-4 top-4 rounded-full border border-white/25 bg-ink/45 px-3 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-white backdrop-blur">
                   {vehicle.tag}
                 </span>
+                {(() => {
+                  const code = SERVICE_CODES[index];
+                  const rate = code ? rates[code] : undefined;
+                  if (rate === undefined) return null;
+                  return (
+                    <span className="absolute bottom-4 left-5 inline-flex items-baseline gap-1 rounded-full bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur">
+                      <span className="text-[13px] font-extrabold tracking-tight text-ink">
+                        {formatTzs(rate, language)}
+                      </span>
+                      <span className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-graphite-400">
+                        / km
+                      </span>
+                    </span>
+                  );
+                })()}
               </div>
               <div className="flex items-end justify-between gap-4 p-6 pt-5">
                 <div>
@@ -88,8 +132,8 @@ export function VehiclesSection() {
 
         <p className="mt-5 flex items-center gap-2 text-[11px] text-graphite-400">
           <span className="h-1 w-1 rounded-full bg-leaf" />
-          Vehicle availability, service standards and fares are configured by the
-          platform administrator for each operating area.
+          Each service has its own per-kilometre rate, set by the platform
+          administrator for the Chunya operating area.
         </p>
         <p className="mt-2 text-[10px] text-graphite-400">
           Photos:{" "}

@@ -132,7 +132,7 @@ created_at:      2026-12-03T21:16:12.728321Z
 
 - All nine original reviewed migrations applied to LENZI-DEV only.
 - On 2026-12-13 the three Gate 2.6/2.7 migrations plus the scheduler and refund
-  migrations were applied to LENZI-DEV; migration history records **17 versions,
+  migrations were applied to LENZI-DEV; migration history records **18 versions,
   0 pending**.
 - `supabase db push` was the only apply mechanism.
 - Read-only post-apply schema, storage, data, history and advisor checks were
@@ -155,7 +155,7 @@ created_at:      2026-12-03T21:16:12.728321Z
 - No fare rules published.
 - No E2E ride lifecycle executed.
 - No deployment.
-- No Production database access or modification; the 17 migrations are **not**
+- No Production database access or modification; the 18 migrations are **not**
   applied to Production.
 - No live cross-user RLS/RPC matrix run.
 - No commit or push yet (local commit prepared after final verification).
@@ -651,7 +651,7 @@ Files added or changed by this work:
 ?? tests/
 ```
 
-- The LENZI-DEV database received the 17 migrations; Production received none.
+- The LENZI-DEV database received the 18 migrations; Production received none.
 - No migration file that had already been applied was edited.
 - `supabase/.temp` is gitignored local link state and points to LENZI-DEV.
 - `apps/web/.env.local` is gitignored and points to LENZI-DEV.
@@ -730,7 +730,7 @@ approval before any of the following:
 ### Follow-ups and remaining gates
 
 - [x] Commit `supabase/config.jsonc` / the `config.toml` removal locally.
-- [ ] Apply the 17 migrations to Production inside an explicit change window.
+- [ ] Apply the 18 migrations to Production inside an explicit change window.
 - [ ] Update `supabase/verify_schema.sql` so it runs in one pass through the CLI
       (`extensions.geometry` qualification and a single result set).
 - [ ] Run the behavioral authorization matrix in
@@ -792,7 +792,8 @@ and map selection of both the start and the destination.
 
 - **Fare rules.** `20261214120000_distance_fare_2000_per_km.sql` seeds three
   active Chunya rules (boda, bajaji, car): base `0`, per km `2000`, per minute
-  `0`, minimum `2000`, rounding `50`, commission `0.15`. See `docs/FARES.md`.
+  `0`, minimum `2000`, rounding `50`, commission `0.15`. The flat rate was
+  replaced by per-service tiers in §17. See `docs/FARES.md`.
 - **Two live bugs fixed.** `quote_ride` raised
   `st_contains(geography, geography) does not exist` and then
   `round(double precision, integer) does not exist`, so no quote had ever
@@ -806,6 +807,36 @@ and map selection of both the start and the destination.
   toggle.
 - **Fare UI.** Zero base/time rows are hidden, the distance row shows the km,
   and the rate line shows `TZS 2,000 / km` plus the minimum.
-- **Migration count.** 17 versions applied to LENZI-DEV, 0 pending. Production
-  remains untouched.
+- **Migration count.** 17 versions were applied to LENZI-DEV at this point
+  (18 after §17), 0 pending. Production remains untouched.
 - **No rides created.** All checks used `quote_ride`, which is read-only.
+
+---
+
+## 17. Per-service fare tiers and rate catalogue (2026-12-14)
+
+Requested: each vehicle class should have its own per-kilometre price, with an
+attractive service picker.
+
+- **Tiers.** `20261214123000_per_service_fare_tiers.sql` sets **boda TZS 2,000**,
+  **bajaji TZS 3,000** and **car TZS 4,000** per km. Each minimum equals that
+  service's one-kilometre rate; base, per-minute and waiting stay `0`,
+  commission `0.15`, rounding `50`. Rules are versioned: bajaji and car moved to
+  version 2, boda kept version 1.
+- **Public rate catalogue.** New `public.fare_catalogue()` returns active
+  pricing for active areas (service code, names, seats, area, base, per km,
+  minimum, rounding). It is `stable`, `security definer` and granted to `anon`,
+  authenticated and `service_role`; the `fare_rules` table itself stays
+  owner-only.
+- **Verified on DEV.** Anonymous `quote_ride` on a 4.11 km trip:
+  boda TZS 8,250, bajaji TZS 12,350, car TZS 16,450. A 0.40 km trip hits each
+  minimum: TZS 2,000 / 3,000 / 4,000.
+- **Service picker.** Ride planner cards now show the vehicle photo, seats,
+  description and a `TZS X / km` badge, with a lime check and bottom accent for
+  the selected card. The landing vehicle cards show the same live rates.
+- **Fare summary.** The distance row reads `8.3 km × TZS 4,000` and the service
+  chip uses a per-service accent colour.
+- **Migration count.** 18 versions applied to LENZI-DEV, 0 pending. Production
+  remains untouched.
+- **No rides created.** All checks used `quote_ride` and `fare_catalogue`, both
+  read-only.

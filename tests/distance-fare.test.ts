@@ -19,6 +19,7 @@ const areaFix = normalize(
 const distanceFix = normalize(
   read("20261214122000_quote_ride_numeric_distance_fix.sql"),
 );
+const tiers = normalize(read("20261214123000_per_service_fare_tiers.sql"));
 
 /**
  * Contract tests for the distance-based Chunya fare. They prove the SQL text,
@@ -46,6 +47,43 @@ describe("distance fare seed", () => {
   it("exposes the per-km rate and minimum in the quote payload", () => {
     expect(seed).toMatch(/'perKm', v_rule\.per_km/i);
     expect(seed).toMatch(/'minimumFare', v_rule\.minimum_fare/i);
+  });
+});
+
+describe("per-service fare tiers", () => {
+  it("prices boda at 2000, bajaji at 3000 and car at 4000 per km", () => {
+    expect(tiers).toMatch(/when 'boda_boda' then 2000/i);
+    expect(tiers).toMatch(/when 'bajaji' then 3000/i);
+    expect(tiers).toMatch(/when 'car' then 4000/i);
+    expect(tiers).toMatch(/where code in \('boda_boda', 'bajaji', 'car'\)/i);
+  });
+
+  it("sets each minimum to its own one-kilometre rate", () => {
+    expect(tiers).toMatch(/minimum_fare <> v_per_km/i);
+    expect(tiers).toMatch(/per_km,\s*per_minute,\s*minimum_fare/i);
+    expect(tiers).toMatch(/v_per_km,\s*0,\s*v_per_km/i);
+  });
+
+  it("keeps commission at 15% and rounding at 50", () => {
+    expect(tiers).toMatch(/commission_rate <> 0\.15/i);
+    expect(tiers).toMatch(/0\.15,\s*50,/i);
+  });
+
+  it("is versioned and idempotent", () => {
+    expect(tiers).toMatch(/select coalesce\(max\(version\), 0\) \+ 1 into v_version/i);
+    expect(tiers).toMatch(/set active = false,\s*effective_to = now\(\)/i);
+    expect(tiers).toMatch(/if not exists \(\s*select 1\s*from public\.fare_rules/i);
+  });
+
+  it("exposes a public, read-only fare catalogue for anonymous pricing", () => {
+    expect(tiers).toMatch(/create or replace function public\.fare_catalogue\(\)/i);
+    expect(tiers).toMatch(/security definer/i);
+    expect(tiers).toMatch(/where fr\.active/i);
+    expect(tiers).toMatch(/and st\.active/i);
+    expect(tiers).toMatch(/and oa\.active/i);
+    expect(tiers).toMatch(
+      /grant execute on function public\.fare_catalogue\(\) to anon, authenticated, service_role/i,
+    );
   });
 });
 

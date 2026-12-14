@@ -2,6 +2,7 @@
 
 import type { LatLng, RideStatus, VehicleCategory } from "@lenzi/shared";
 import { formatDistance, formatTzs, relativeMinutes } from "@lenzi/shared";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -47,6 +48,13 @@ interface QuoteBreakdown {
   minimumApplied: boolean;
 }
 
+interface FareRate {
+  service_code: VehicleCategory;
+  per_km: number;
+  minimum_fare: number;
+  currency: string;
+}
+
 interface Quote {
   serviceTypeId: string;
   operatingAreaId: string;
@@ -85,6 +93,30 @@ interface RideDetail {
   driverLocation: { lat: number; lng: number } | null;
   events: { eventType: string; toStatus: string | null; createdAt: string }[];
 }
+
+const SERVICE_PHOTOS: Record<
+  VehicleCategory,
+  { src: string; alt: string }
+> = {
+  boda_boda: {
+    src: "/vehicles/boda.jpg",
+    alt: "Boda boda riders waiting for passengers in a Tanzanian town",
+  },
+  bajaji: {
+    src: "/vehicles/bajaji.jpg",
+    alt: "Bajaji three-wheelers driving through a Tanzanian town",
+  },
+  car: {
+    src: "/vehicles/car.jpg",
+    alt: "A taxi car parked on a road in Tanzania",
+  },
+};
+
+const SERVICE_ACCENT: Record<VehicleCategory, string> = {
+  boda_boda: "bg-leaf text-ink",
+  bajaji: "bg-[#F6C445] text-ink",
+  car: "bg-forest-500 text-white",
+};
 
 const FALLBACK_SERVICES: ServiceTypeRow[] = [
   {
@@ -185,6 +217,7 @@ export function RidePlanner() {
     supabase ? "loading" : "unavailable",
   );
   const [serviceId, setServiceId] = useState<string>("");
+  const [rates, setRates] = useState<Partial<Record<VehicleCategory, FareRate>>>({});
   const [pickup, setPickup] = useState<LatLng | null>(null);
   const [dropoff, setDropoff] = useState<LatLng | null>(null);
   const [pickupAddress, setPickupAddress] = useState("");
@@ -237,6 +270,24 @@ export function RidePlanner() {
         setServices(data as ServiceTypeRow[]);
         setServiceId((current) => current || (data[0] as ServiceTypeRow).id);
         setServicesState("ready");
+      });
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase
+      .rpc("fare_catalogue")
+      .then(({ data, error }) => {
+        if (!active || error || !Array.isArray(data)) return;
+        const next: Partial<Record<VehicleCategory, FareRate>> = {};
+        for (const row of data as FareRate[]) {
+          if (!next[row.service_code]) next[row.service_code] = row;
+        }
+        setRates(next);
       });
     return () => {
       active = false;
@@ -556,43 +607,76 @@ export function RidePlanner() {
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   {services.map((service) => {
                     const active = service.id === serviceId;
+                    const rate = rates[service.code];
+                    const photo = SERVICE_PHOTOS[service.code] ?? SERVICE_PHOTOS.boda_boda;
                     return (
                       <button
                         key={service.id}
                         type="button"
                         onClick={() => setServiceId(service.id)}
                         disabled={servicesState !== "ready"}
+                        aria-pressed={active}
                         className={cn(
-                          "rounded-2xl border p-4 text-left transition-all",
+                          "group relative overflow-hidden rounded-3xl border bg-white text-left transition-all duration-300",
                           active
-                            ? "border-ink bg-ink text-white shadow-float"
-                            : "border-sage-200 bg-white text-ink hover:border-sage-400",
+                            ? "border-ink shadow-float ring-2 ring-ink/10"
+                            : "border-sage-200 hover:-translate-y-1 hover:border-sage-400 hover:shadow-float",
                           servicesState !== "ready" && "cursor-not-allowed opacity-60",
                         )}
                       >
+                        <div className="relative h-28 overflow-hidden bg-forest-50">
+                          <Image
+                            src={photo.src}
+                            alt={photo.alt}
+                            fill
+                            sizes="(min-width: 640px) 30vw, 100vw"
+                            className={cn(
+                              "object-cover transition-transform duration-700 ease-out",
+                              active ? "scale-105" : "group-hover:scale-105",
+                            )}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/15 to-transparent" />
+                          <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-ink backdrop-blur">
+                            {service.seats} {language === "sw" ? "abiria" : "seats"}
+                          </span>
+                          {active && (
+                            <span className="absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full bg-leaf text-ink shadow-sm">
+                              <Check size={13} strokeWidth={3.5} />
+                            </span>
+                          )}
+                          <span className="absolute bottom-2.5 left-2.5 inline-flex items-baseline gap-1 rounded-full bg-ink/85 px-2.5 py-1 text-white backdrop-blur">
+                            <span className="text-[13px] font-extrabold tracking-tight">
+                              {rate ? formatTzs(rate.per_km, language) : "—"}
+                            </span>
+                            <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/60">
+                              / km
+                            </span>
+                          </span>
+                        </div>
+                        <div className="p-4">
+                          <span className="block text-[15px] font-extrabold tracking-[-0.01em] text-ink">
+                            {language === "sw" ? service.name_sw : service.name_en}
+                          </span>
+                          <span className="mt-1 block text-[11px] leading-[1.45] text-graphite-500">
+                            {language === "sw" ? service.description_sw : service.description_en}
+                          </span>
+                        </div>
                         <span
                           className={cn(
-                            "text-[10px] font-extrabold uppercase tracking-[0.16em]",
-                            active ? "text-lime" : "text-graphite-400",
+                            "absolute inset-x-0 bottom-0 h-1 transition-colors",
+                            active ? "bg-leaf" : "bg-transparent",
                           )}
-                        >
-                          {service.seats} {language === "sw" ? "abiria" : "seats"}
-                        </span>
-                        <span className="mt-1 block text-sm font-extrabold">
-                          {language === "sw" ? service.name_sw : service.name_en}
-                        </span>
-                        <span
-                          className={cn(
-                            "mt-1 block text-[11px] leading-4",
-                            active ? "text-white/55" : "text-graphite-500",
-                          )}
-                        >
-                          {language === "sw" ? service.description_sw : service.description_en}
-                        </span>
+                        />
                       </button>
                     );
                   })}
                 </div>
+                <p className="mt-3 flex items-center gap-2 px-1 text-[11px] text-graphite-400">
+                  <span className="h-1 w-1 shrink-0 rounded-full bg-leaf" />
+                  {language === "sw"
+                    ? "Bei kwa kilomita; kila huduma ina kiwango chake cha chini cha kilomita moja."
+                    : "Price per kilometre; each service has its own one-kilometre minimum."}
+                </p>
               </div>
 
               <div className="mt-6">
@@ -662,7 +746,12 @@ export function RidePlanner() {
                           {relativeMinutes(quote.durationMinutes, language)} · {t.estimate}
                         </p>
                       </div>
-                      <span className="rounded-full bg-leaf/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-deep">
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] shadow-sm",
+                          selected ? SERVICE_ACCENT[selected.code] : "bg-leaf/10 text-deep",
+                        )}
+                      >
                         {selected
                           ? language === "sw"
                             ? selected.name_sw
@@ -679,7 +768,14 @@ export function RidePlanner() {
                         />
                       )}
                       <Row
-                        label={`${t.distance} · ${quote.distanceKm.toFixed(1)} km`}
+                        label={
+                          quote.fareBreakdown.perKm
+                            ? `${quote.distanceKm.toFixed(1)} km × ${formatTzs(
+                                quote.fareBreakdown.perKm,
+                                language,
+                              )}`
+                            : `${t.distance} · ${quote.distanceKm.toFixed(1)} km`
+                        }
                         value={formatTzs(quote.fareBreakdown.distanceFare, language)}
                       />
                       {quote.fareBreakdown.timeFare > 0 && (
