@@ -118,9 +118,11 @@ production.
 `public.expire_stale_offers()` is `service_role`-only and **must** run on a
 schedule. Without it, offers expire but rides stay in `searching`.
 
-Recommended: a Supabase Cron job (pg_cron) or an Edge Function on a 30–60 second
-schedule that calls the function with the service role. The same worker should
-process `notification_deliveries` once push/SMS is configured.
+LENZI-DEV now runs `pg_cron` migration
+`20261204092000_expire_stale_offers_scheduler.sql`, which enables the extension
+and creates the `lenzi-expire-stale-offers` job every minute. Production needs
+the same migration applied in its change window. The same worker should process
+`notification_deliveries` once push/SMS is configured.
 
 ## 8. Run checks
 
@@ -156,8 +158,10 @@ Routes: `/`, `/ride`, `/driver`, `/admin`, `/auth/login`, `/support`,
 - Output: Next.js (Vercel detects it)
 - Set the same `NEXT_PUBLIC_*` variables in the hosting project
 - Do **not** set `SUPABASE_SERVICE_ROLE_KEY` in client-visible environments
-- `/admin` and `/driver` currently rely on client-side checks + RLS; add
-  server-side route guards before exposing them publicly
+- `/admin` is guarded server-side by `requirePlatformAdmin()`; `/driver` still
+  depends on RLS/RPC ownership checks rather than a route guard
+- Use the Production project only in the approved change window; keep the local
+  CLI link on LENZI-DEV
 
 ## 11. Payments and notifications (not enabled)
 
