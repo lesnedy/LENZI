@@ -290,7 +290,11 @@ export function DriverConsole() {
           p_accuracy_m: position.coords.accuracy,
         });
       },
-      () => undefined,
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          setActionError(t.locationLost);
+        }
+      },
       { enableHighAccuracy: true, maximumAge: 15000 },
     );
 
@@ -300,7 +304,7 @@ export function DriverConsole() {
         watchRef.current = null;
       }
     };
-  }, [supabase, driver]);
+  }, [supabase, driver, t]);
 
   async function toggleAvailability() {
     if (!supabase || !driver) return;
@@ -314,6 +318,43 @@ export function DriverConsole() {
         const { error } = await supabase.rpc("set_location_consent", { p_consent: true });
         if (error) {
           setActionError(error.message);
+          return;
+        }
+      }
+
+      // Going online without a location is useless: matching only considers
+      // drivers with a location fresher than ten minutes. Ask for a position
+      // first so "online" always means discoverable, and tell the driver why
+      // when the browser refuses.
+      if (goingOnline) {
+        if (typeof navigator === "undefined" || !navigator.geolocation) {
+          setActionError(t.locationUnsupported);
+          return;
+        }
+
+        let position: GeolocationPosition;
+        try {
+          position = await new Promise<GeolocationPosition>((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+              enableHighAccuracy: true,
+              timeout: 12000,
+              maximumAge: 0,
+            });
+          });
+        } catch {
+          setActionError(t.locationRequired);
+          return;
+        }
+
+        const { error: locationError } = await supabase.rpc("update_driver_location", {
+          p_lat: position.coords.latitude,
+          p_lng: position.coords.longitude,
+          p_heading: position.coords.heading,
+          p_speed_mps: position.coords.speed,
+          p_accuracy_m: position.coords.accuracy,
+        });
+        if (locationError) {
+          setActionError(locationError.message);
           return;
         }
       }
@@ -1437,6 +1478,10 @@ const SW = {
   offlineNote: "Weka mtandaoni ili kupokea maombi ya safari.",
   nowOnline: "Upo mtandaoni. Tafuta eneo lako ili kupokea maombi.",
   nowOffline: "Upo nje ya mtandao. Eneo lako haliandikwi.",
+  locationRequired:
+    "Hatuwezi kukupa safari bila eneo lako. Ruhusu ufikiaji wa eneo kwenye kivinjari kisha ujaribu tena.",
+  locationUnsupported: "Kifaa hiki hakitumii huduma ya eneo.",
+  locationLost: "Eneo lako halipatikani. Ruhusu ufikiaji wa eneo ili abiria wakuone.",
   today: "Leo",
   week: "Wiki",
   trips: "Safari",
@@ -1525,6 +1570,10 @@ const EN: typeof SW = {
   offlineNote: "Go online to receive ride requests.",
   nowOnline: "You are online. Share your location to receive nearby requests.",
   nowOffline: "You are offline. Your location is no longer recorded.",
+  locationRequired:
+    "We can't send you rides without your location. Allow location access in the browser, then try again.",
+  locationUnsupported: "This device does not support location services.",
+  locationLost: "Your location is unavailable. Allow location access so passengers can see you.",
   today: "Today",
   week: "Week",
   trips: "Trips",

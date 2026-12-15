@@ -946,6 +946,13 @@ to LENZI-DEV.
   prerendering stops at the top of the route and the auth check and console
   render only for a real request. Reproduced on a cleared `.next` cache before
   the change and confirmed fixed after it.
+- **Discoverability fix.** The driver console only started `watchPosition`
+  after going online and ignored geolocation errors, so a driver could look
+  "online" while no location was ever recorded — and matching skips drivers
+  without a location fresher than 10 minutes. Going online now requests a
+  position first, uploads it, and refuses to go online with a localised message
+  when location is unavailable. A later permission denial also surfaces a
+  warning instead of failing silently.
 - **Checks.** `npm test` passes 12 files / 109 tests, and `npm run check`
   (shared tests, lint, typecheck and the production build) passes. Migration
   history on DEV is **20 versions, 0 pending**. Production was not contacted.
