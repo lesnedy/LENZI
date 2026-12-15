@@ -20,22 +20,22 @@
 | Area | State | Ready? |
 |---|---|---|
 | Environment separation (DEV/PROD) | Canonical mapping and read-only guard in place | Yes |
-| Schema on LENZI-DEV | Nineteen migrations applied and verified | Yes (DEV only) |
+| Schema on LENZI-DEV | Twenty migrations applied and verified | Yes (DEV only) |
 | Security remediation migration | Applied to DEV, verified | Yes (DEV only) |
 | Driver document integrity migration | Applied to DEV | Yes (DEV only) |
 | Ride transition/counter migration | Applied to DEV | Yes (DEV only) |
 | Server-side admin authorization | Implemented in the web app | Yes |
 | `super_admin` support | Implemented in app and DB helpers | Yes |
 | Driver document upload validation | Implemented and unit-tested | Yes |
-| Fare rules | None published | No |
+| Fare rules | Published for all three services on DEV | Yes (DEV only) |
 | Offer-expiry scheduler | `pg_cron` job every minute on DEV | Yes (DEV only) |
 | Refund/earnings/payout reconciliation | Refund reversal + recovery ledger applied to DEV; payout request/state rules still manual | Partial |
 | Live DB/RLS authorization tests | Not run | No |
 | Production deployment | Not performed | No |
 
 **Bottom line:** the repository and LENZI-DEV are ready for Gate 3 data/flow
-testing. They are not ready for Production traffic until fares, live E2E tests,
-the payout-request flow and an explicit change window are in place.
+testing. They are not ready for Production traffic until live E2E tests, the
+payout-request flow and an explicit change window are in place.
 
 ---
 
@@ -70,7 +70,7 @@ path.
 
 ### 3.1 Migrations applied to LENZI-DEV
 
-Five were applied on **2026-12-13** and five on **2026-12-14** through
+Five were applied on **2026-12-13** and six on **2026-12-14/15** through
 `supabase db push`; all are recorded in
 `supabase_migrations.schema_migrations`. None is applied to Production.
 
@@ -86,10 +86,11 @@ Five were applied on **2026-12-13** and five on **2026-12-14** through
 | `20261214122000_quote_ride_numeric_distance_fix.sql` | Cast the haversine distance to `numeric` before `round(..., 2)` | Applied to DEV |
 | `20261214123000_per_service_fare_tiers.sql` | Price boda at 2,000, bajaji at 3,000 and car at 4,000 per km; add the public `fare_catalogue()` RPC | Applied to DEV |
 | `20261214125000_driver_self_service_profile.sql` | Add `ensure_driver_profile()` so a passenger choosing "Become a driver" gets a driver profile before saving vehicles/documents; promote to driver on application submit | Applied to DEV |
+| `20261214130000_nearby_drivers_and_preferred_booking.sql` | Add the sanitised `get_nearby_drivers()` RPC, an optional preferred driver on `request_ride`, vehicle category in `get_ride_detail`, and automatic document approval when a driver is approved | Applied to DEV |
 
-All ten are additive or `create or replace` and change no table row (except
+All eleven are additive or `create or replace` and change no table row (except
 the intended fare-rule rows), policy, storage object or enum. Migration
-history on DEV now records **19 versions, 0 pending**.
+history on DEV now records **20 versions, 0 pending**.
 
 ### 3.2 ACL matrix (after the security remediation)
 
@@ -306,10 +307,12 @@ Production.
 
 ## 6. Data, RLS and storage readiness
 
-- Nineteen migrations are applied on LENZI-DEV; **29 public tables, all 29 with
+- Twenty migrations are applied on LENZI-DEV; **29 public tables, all 29 with
   RLS enabled**. `driver_balance_adjustments` is the new recovery-ledger table.
-- Business tables are empty: no users, owners, fares, rides, payments or
-  payouts. `admin_audit_logs` has 10 reference-data audit rows.
+- DEV holds only demo and verification data: 4 profiles (three demo accounts
+  and one draft driver), 2 vehicles (one approved demo car and one pending
+  vehicle), and 3 historical `no_driver_found` test rides. There are no
+  payments, payouts, earnings or ride messages.
 - Storage buckets: `avatars` (public, 2 MiB), `driver-documents` (private,
   10 MiB, JPEG/PNG/WebP/PDF), `vehicle-photos` (private, 10 MiB, JPEG/PNG/WebP),
   `support-attachments` (private, 10 MiB, JPEG/PNG/WebP/PDF).
@@ -334,7 +337,7 @@ Production.
 ### After the DEV apply — done 2026-12-13
 
 - [x] `supabase db push` completed with exit 0.
-- [x] `supabase migration list --remote` shows all 19 versions recorded and none
+- [x] `supabase migration list --remote` shows all 20 versions recorded and none
       pending.
 - [x] Post-apply ACL query: `anon` EXECUTE only on `quote_ride`,
       `authenticated` EXECUTE on 25 (not `expire_stale_offers`), and
@@ -352,7 +355,7 @@ Production.
 
 - [ ] Obtain the exact Production change window and explicit approval.
 - [ ] Take a Production snapshot/backup before applying.
-- [ ] Apply the same 19 migrations to Production in filename order.
+- [ ] Apply the same 20 migrations to Production in filename order.
 - [ ] Publish the production fare rules for all three services and the
       operating area.
 - [ ] Enable and monitor the offer-expiry scheduler on Production.
@@ -385,11 +388,13 @@ The live matrix remains a hard gate before Production.
 ## 9. Explicit safety confirmation
 
 - Production `hzpaxwnswiokkpxurlro` was not contacted or modified.
-- The 19 migrations were applied to **LENZI-DEV only** through
+- The 20 migrations were applied to **LENZI-DEV only** through
   `supabase db push`; none is applied to Production.
 - No `APPLY_ALL.sql` or manual migration SQL was run.
-- No users, owners, fares, rides, payments, payouts or test data remain. The
-  refund test rows were created inside a transaction that was rolled back.
+- The only business rows on DEV are the demo accounts, their two vehicles and
+  three historical no-driver test rides; there are no payments, payouts,
+  earnings or ride messages. The refund test rows were created inside a
+  transaction that was rolled back.
 - No deployment or remote push was performed. The local commit contains the
   remediation, scheduler, refund rule and documentation.
 - `.env.local` was not modified.

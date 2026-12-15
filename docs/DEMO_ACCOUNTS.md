@@ -44,6 +44,34 @@ rows confirmed 0. The demo driver and passenger were not modified by this test.
 No fares, rides, payments, payouts, documents or balance entries were created.
 The accounts contain no trip history.
 
+## Nearby driver and booking flow verified on DEV
+
+On 2026-12-15 a temporary driver (`Verify Admin Driver`, vehicle `VRF 900`)
+was created with a national ID, driving licence and vehicle registration. The
+admin console showed the vehicle and a `3/3` core-document count, and
+**Idhinisha** approved the driver, the vehicle and all three documents. The
+temporary auth user was then deleted; 0 profiles, vehicles, documents or rides
+were left.
+
+With the demo driver online near Chunya, the passenger flow was verified end
+to end:
+
+1. The planner listed one nearby car: Juma, `Toyota IST · White · MC 447 DEF`,
+   50 m, ~1 min.
+2. Selecting Juma and confirming a 5.2 km trip quoted TZS 21,000 and sent the
+   offer only to him.
+3. After the driver accepted, the passenger saw the driver name, plate and
+   phone, then a live map with a 222 m / ~1 min approach.
+4. After `mark_driver_arriving` and `mark_driver_arrived`, the passenger panel
+   changed to **Dereva anakuja** and **Dereva amefika**.
+
+The test ride, its notifications and the temporary driver location were
+deleted, and Juma's demo profile was restored exactly.
+
+> Two tabs in one browser share the Supabase auth cookie. To demo a passenger
+> and a driver at the same time, use separate browser profiles or windows;
+> otherwise signing in as the driver replaces the passenger session.
+
 ## Where they appear in the UI
 
 `/auth/login` renders a quick-sign-in card when the app runs outside a

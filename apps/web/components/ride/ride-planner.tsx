@@ -65,6 +65,23 @@ interface Quote {
   fareBreakdown: QuoteBreakdown;
 }
 
+interface NearbyDriver {
+  driver_id: string;
+  display_name: string;
+  vehicle_id: string;
+  category: VehicleCategory;
+  make: string | null;
+  model: string | null;
+  color: string | null;
+  plate_number: string;
+  rating: number | null;
+  total_trips: number;
+  distance_km: number;
+  eta_minutes: number;
+  lat: number;
+  lng: number;
+}
+
 interface RideDetail {
   id: string;
   status: RideStatus;
@@ -81,16 +98,18 @@ interface RideDetail {
   counterpart: {
     fullName: string | null;
     phone: string | null;
-    rating: number | null;
-    totalTrips: number | null;
+    // The driver-facing payload omits rating and totalTrips, so keep these optional.
+    rating?: number | null;
+    totalTrips?: number | null;
     vehicle: {
+      category?: VehicleCategory;
       make: string | null;
       model: string | null;
       color: string | null;
       plateNumber: string | null;
     } | null;
   } | null;
-  driverLocation: { lat: number; lng: number } | null;
+  driverLocation: { lat: number; lng: number; heading?: number | null; recordedAt?: string } | null;
   events: { eventType: string; toStatus: string | null; createdAt: string }[];
 }
 
@@ -117,6 +136,31 @@ const SERVICE_ACCENT: Record<VehicleCategory, string> = {
   bajaji: "bg-[#F6C445] text-ink",
   car: "bg-forest-500 text-white",
 };
+
+const CATEGORY_NAME: Record<VehicleCategory, { sw: string; en: string }> = {
+  boda_boda: { sw: "Boda Boda", en: "Boda Boda" },
+  bajaji: { sw: "Bajaji", en: "Bajaji" },
+  car: { sw: "Gari", en: "Car" },
+};
+
+const APPROACH_ROAD_FACTOR = 1.35;
+const APPROACH_SPEED_KMH = 28;
+
+function distanceKmBetween(from: LatLng, to: LatLng): number {
+  const radius = 6371;
+  const toRadians = (value: number) => (value * Math.PI) / 180;
+  const dLat = toRadians(to.lat - from.lat);
+  const dLng = toRadians(to.lng - from.lng);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(from.lat)) * Math.cos(toRadians(to.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * radius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatNearbyDistance(distanceKm: number): string {
+  if (distanceKm < 1) return `${Math.max(50, Math.round(distanceKm * 1000))} m`;
+  return `${distanceKm.toFixed(1)} km`;
+}
 
 const FALLBACK_SERVICES: ServiceTypeRow[] = [
   {
@@ -227,6 +271,9 @@ export function RidePlanner() {
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [promo, setPromo] = useState("");
   const [ride, setRide] = useState<RideDetail | null>(null);
+  const [nearbyDrivers, setNearbyDrivers] = useState<NearbyDriver[]>([]);
+  const [nearbyState, setNearbyState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [preferredDriverId, setPreferredDriverId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
@@ -352,6 +399,37 @@ export function RidePlanner() {
   }, [ride, loadRide]);
 
   useEffect(() => {
+    if (!supabase || !userId || !pickup || !serviceId || ride) return;
+
+    let active = true;
+    const loadNearby = async () => {
+      const { data, error } = await supabase.rpc("get_nearby_drivers", {
+        p_lat: pickup.lat,
+        p_lng: pickup.lng,
+        p_service_type_id: serviceId,
+      });
+      if (!active) return;
+      if (error) {
+        setNearbyState("error");
+        setNearbyDrivers([]);
+        return;
+      }
+      const rows = (data as NearbyDriver[] | null) ?? [];
+      setNearbyDrivers(rows);
+      setNearbyState("ready");
+      setPreferredDriverId((current) =>
+        current && rows.some((row) => row.driver_id === current) ? current : null,
+      );
+    };
+    void loadNearby();
+    const timer = setInterval(() => void loadNearby(), 15000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [supabase, userId, pickup, serviceId, ride]);
+
+  useEffect(() => {
     if (!supabase || !pickup || !dropoff || !serviceId || servicesState !== "ready") return;
 
     let active = true;
@@ -433,9 +511,17 @@ export function RidePlanner() {
         p_payment_method: "cash",
         p_client_request_id: crypto.randomUUID(),
         p_promotion_code: promo.trim() || null,
+        p_preferred_driver_id: preferredDriverId,
       });
       if (error) {
-        setActionError(error.message);
+        if (error.message.includes("Selected driver is no longer available")) {
+          setActionError(t.driverGone);
+          setPreferredDriverId(null);
+        } else if (error.message.includes("You already have an active ride")) {
+          setActionError(t.activeRideExists);
+        } else {
+          setActionError(error.message);
+        }
         return;
       }
       setRide(data as RideDetail);
@@ -469,9 +555,25 @@ export function RidePlanner() {
     setDropoff(null);
     setDropoffAddress("");
     setPromo("");
+    setPreferredDriverId(null);
+  }
+
+  function selectService(id: string) {
+    setServiceId(id);
+    setPreferredDriverId(null);
+    setActionError(null);
   }
 
   const selected = services.find((service) => service.id === serviceId) ?? services[0];
+  const preferredDriver =
+    nearbyDrivers.find((driver) => driver.driver_id === preferredDriverId) ?? null;
+  const mapDrivers = nearbyDrivers.map((driver) => ({
+    id: driver.driver_id,
+    lat: driver.lat,
+    lng: driver.lng,
+    category: driver.category,
+    label: `${driver.display_name} · ${CATEGORY_NAME[driver.category][language]} · ${formatNearbyDistance(driver.distance_km)}`,
+  }));
 
   return (
     <div className="bg-mist pb-20 pt-10 sm:pt-14">
@@ -613,7 +715,7 @@ export function RidePlanner() {
                       <button
                         key={service.id}
                         type="button"
-                        onClick={() => setServiceId(service.id)}
+                        onClick={() => selectService(service.id)}
                         disabled={servicesState !== "ready"}
                         aria-pressed={active}
                         className={cn(
@@ -714,6 +816,7 @@ export function RidePlanner() {
               <ChunyaMap
                 pickup={pickup}
                 dropoff={dropoff}
+                drivers={userId ? mapDrivers : []}
                 onPick={pickPoint}
                 language={language}
                 className="h-[320px] sm:h-[360px]"
@@ -722,6 +825,125 @@ export function RidePlanner() {
                 <MapPin size={13} className="mt-0.5 shrink-0" />
                 {t.mapHint}
               </p>
+
+              {userId && pickup && (
+                <div className="rounded-3xl border border-sage-200 bg-white p-5 sm:p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-extrabold text-ink">{t.nearbyTitle}</h2>
+                      <p className="mt-0.5 text-[11px] text-graphite-400">{t.nearbyNote}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-leaf/15 px-2.5 py-1 text-[11px] font-extrabold text-deep">
+                      {nearbyDrivers.length}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreferredDriverId(null)}
+                      aria-pressed={preferredDriverId === null}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors",
+                        preferredDriverId === null
+                          ? "border-ink bg-ink text-white"
+                          : "border-sage-200 bg-white text-ink hover:border-sage-400",
+                      )}
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-[12px] font-extrabold">{t.nearbyAny}</span>
+                        <span
+                          className={cn(
+                            "mt-0.5 block text-[10px]",
+                            preferredDriverId === null ? "text-white/65" : "text-graphite-400",
+                          )}
+                        >
+                          {t.nearbyAnyNote}
+                        </span>
+                      </span>
+                      {preferredDriverId === null && (
+                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-leaf text-ink">
+                          <Check size={12} strokeWidth={3.5} />
+                        </span>
+                      )}
+                    </button>
+
+                    {nearbyState === "loading" && nearbyDrivers.length === 0 && (
+                      <p className="flex items-center gap-2 px-1 py-2 text-[11px] text-graphite-400">
+                        <Loader2 size={12} className="animate-spin" />
+                        {t.nearbyLoading}
+                      </p>
+                    )}
+                    {nearbyState === "error" && nearbyDrivers.length === 0 && (
+                      <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-900">
+                        {t.nearbyError}
+                      </p>
+                    )}
+                    {nearbyState === "ready" && nearbyDrivers.length === 0 && (
+                      <p className="rounded-xl border border-dashed border-sage-300 bg-sage-50/60 px-3 py-3 text-[11px] leading-5 text-graphite-500">
+                        {t.nearbyEmpty}
+                      </p>
+                    )}
+
+                    {nearbyDrivers.map((driver) => {
+                      const active = preferredDriverId === driver.driver_id;
+                      return (
+                        <button
+                          key={driver.driver_id}
+                          type="button"
+                          onClick={() => setPreferredDriverId(driver.driver_id)}
+                          aria-pressed={active}
+                          className={cn(
+                            "flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors",
+                            active
+                              ? "border-ink bg-leaf/10 ring-2 ring-ink/10"
+                              : "border-sage-200 bg-white hover:border-sage-400",
+                          )}
+                        >
+                          <span className="flex min-w-0 items-center gap-3">
+                            <span
+                              className={cn(
+                                "grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-extrabold",
+                                SERVICE_ACCENT[driver.category],
+                              )}
+                            >
+                              {driver.display_name.slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="min-w-0">
+                              <span className="flex items-center gap-1.5">
+                                <span className="truncate text-[12px] font-extrabold text-ink">
+                                  {driver.display_name}
+                                </span>
+                                {driver.rating !== null && (
+                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-graphite-500">
+                                    <Star size={10} className="fill-amber-400 text-amber-400" />
+                                    {driver.rating.toFixed(1)}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="mt-0.5 block truncate text-[10px] text-graphite-400">
+                                {CATEGORY_NAME[driver.category][language]} ·{" "}
+                                {[driver.make, driver.model, driver.color]
+                                  .filter(Boolean)
+                                  .join(" ") || t.vehiclePending}{" "}
+                                · {driver.plate_number}
+                              </span>
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="block text-[11px] font-extrabold text-ink">
+                              {formatNearbyDistance(driver.distance_km)}
+                            </span>
+                            <span className="mt-0.5 block text-[10px] text-graphite-400">
+                              ~{driver.eta_minutes} {t.minutes}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="rounded-3xl border border-sage-200 bg-white p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-4">
@@ -822,6 +1044,14 @@ export function RidePlanner() {
                   </p>
                 )}
 
+                {preferredDriver && (
+                  <p className="mt-3 rounded-xl border border-leaf/50 bg-leaf/10 px-3 py-2 text-[11px] font-semibold text-deep">
+                    {t.selectedDriver}: {preferredDriver.display_name} ·{" "}
+                    {CATEGORY_NAME[preferredDriver.category][language]} ·{" "}
+                    {preferredDriver.plate_number}
+                  </p>
+                )}
+
                 {!userId ? (
                   <Link
                     href="/auth/login?next=/ride"
@@ -893,6 +1123,18 @@ function RideStatusPanel({
   const terminal = ["completed", "cancelled", "no_driver_found"].includes(ride.status);
   const active = !terminal;
   const fare = ride.finalFare ?? ride.estimatedFare;
+  const approachKm = ride.driverLocation
+    ? distanceKmBetween(ride.driverLocation, ride.pickup)
+    : null;
+  const approachMinutes =
+    approachKm === null
+      ? null
+      : Math.max(
+          1,
+          Math.ceil((approachKm * APPROACH_ROAD_FACTOR) / APPROACH_SPEED_KMH * 60),
+        );
+  const driverComing = ride.status === "accepted" || ride.status === "driver_arriving";
+  const driverCategory = ride.counterpart?.vehicle?.category ?? null;
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1fr]">
@@ -978,7 +1220,7 @@ function RideStatusPanel({
                 )}
               </div>
               <div className="text-right">
-                {ride.counterpart.rating !== null && (
+                {typeof ride.counterpart.rating === "number" && (
                   <p className="inline-flex items-center gap-1 text-sm font-bold text-ink">
                     <Star size={13} className="fill-amber-400 text-amber-400" />
                     {ride.counterpart.rating.toFixed(1)}
@@ -1035,18 +1277,43 @@ function RideStatusPanel({
       </section>
 
       <section className="space-y-5">
+        {driverComing && (
+          <div className="rounded-2xl border border-leaf/60 bg-leaf/10 px-4 py-3.5">
+            <p className="text-sm font-extrabold text-deep">{t.driverComing}</p>
+            {approachKm !== null && approachMinutes !== null ? (
+              <p className="mt-1 text-[12px] font-semibold text-ink">
+                {t.driverAway}: {formatNearbyDistance(approachKm)} · {t.approx}{" "}
+                {approachMinutes} {t.minutes}
+              </p>
+            ) : (
+              <p className="mt-1 text-[12px] leading-5 text-graphite-500">
+                {t.locationPending}
+              </p>
+            )}
+          </div>
+        )}
+        {ride.status === "driver_arrived" && (
+          <div className="rounded-2xl border border-ink bg-ink px-4 py-3.5 text-white">
+            <p className="text-sm font-extrabold text-lime">{t.driverHere}</p>
+            <p className="mt-1 text-[12px] leading-5 text-white/70">
+              {t.driverHereNote}
+            </p>
+          </div>
+        )}
+
         <ChunyaMap
           pickup={{ lat: ride.pickup.lat, lng: ride.pickup.lng }}
           dropoff={{ lat: ride.dropoff.lat, lng: ride.dropoff.lng }}
+          driverLocation={ride.driverLocation}
+          driverHeading={ride.driverLocation?.heading ?? null}
+          driverCategory={driverCategory}
           language={language}
           className="h-[340px]"
         />
         {ride.driverLocation && (
-          <div className="rounded-2xl border border-sage-200 bg-white px-4 py-3 text-[12px] text-graphite-500">
-            <span className="font-bold text-ink">{t.driverPosition}:</span>{" "}
-            {ride.driverLocation.lat.toFixed(4)}, {ride.driverLocation.lng.toFixed(4)}
-            <p className="mt-1 text-[10px] text-graphite-400">{t.driverPositionNote}</p>
-          </div>
+          <p className="px-1 text-[10px] leading-4 text-graphite-400">
+            {t.driverPositionNote}
+          </p>
         )}
         <div className="rounded-3xl border border-sage-200 bg-white p-5">
           <h3 className="text-sm font-extrabold text-ink">{t.timeline}</h3>
@@ -1203,8 +1470,30 @@ const SW = {
   signInToBook: "Ingia ili kuomba safari",
   confirm: "Thibitisha safari",
   requesting: "Tunatuma ombi…",
-  confirmNote: "Ombi litaenda kwa madereva waliothibitishwa waliokaribu. Hakuna malipo yanayotozwa sasa.",
+  confirmNote:
+    "Ombi litaenda kwa dereva uliyemchagua; kama hakuna aliyechaguliwa, kwa madereva waliothibitishwa waliokaribu. Hakuna malipo yanayotozwa sasa.",
   mapHint: "Gusa ramani kuweka kuanzia (A) na unakokwenda (B). Mfumo huhesabu umbali na bei kwa kila kilomita.",
+  nearbyTitle: "Madereva waliokaribu",
+  nearbyNote:
+    "Waliothibitishwa, mtandaoni, karibu na mahali ulipo. Chagua mmoja au tumia chaguo la kawaida.",
+  nearbyAny: "Yeyote aliye karibu",
+  nearbyAnyNote: "Ombi linaenda kwa dereva aliye karibu zaidi kwanza.",
+  nearbyLoading: "Tunatafuta madereva waliokaribu…",
+  nearbyError: "Orodha ya madereva waliokaribu haikuweza kupatikana.",
+  nearbyEmpty:
+    "Hakuna dereva aliye mtandaoni karibu sasa. Ombi lako linaweza kusubiri dereva afikiepo.",
+  selectedDriver: "Dereva uliyemchagua",
+  minutes: "dk",
+  driverGone:
+    "Dereva uliyemchagua hapatikani sasa. Chagua mwingine au tumia chaguo la kawaida.",
+  activeRideExists:
+    "Una safari inayoendelea. Kamilisha au ghairi kabla ya kuomba nyingine.",
+  driverComing: "Dereva anakuja",
+  driverHere: "Dereva amefika mahali ulipo",
+  driverHereNote: "Thibitisha namba ya chombo kabla ya kuanza safari.",
+  driverAway: "Dereva yuko karibu na mahali ulipo",
+  approx: "takriban",
+  locationPending: "Dereva hajatuma eneo lake bado. Utaona anapokaribia.",
   rideId: "Namba ya safari",
   refresh: "Sasisha",
   fareLabel: "Bei",
@@ -1268,8 +1557,31 @@ const EN: typeof SW = {
   signInToBook: "Sign in to request a ride",
   confirm: "Confirm ride",
   requesting: "Sending request…",
-  confirmNote: "Your request goes to nearby verified drivers. No payment is taken now.",
+  confirmNote:
+    "Your request goes to the driver you chose, or to nearby verified drivers if you did not pick one. No payment is taken now.",
   mapHint: "Tap the map to set the start (A) and destination (B). The platform calculates distance and fare per kilometre.",
+  nearbyTitle: "Nearby drivers",
+  nearbyNote:
+    "Verified, online drivers near your pickup. Pick one or let LENZI choose the closest.",
+  nearbyAny: "Any nearby driver",
+  nearbyAnyNote: "The request goes to the closest available driver first.",
+  nearbyLoading: "Looking for nearby drivers…",
+  nearbyError: "The nearby driver list could not be loaded.",
+  nearbyEmpty:
+    "No driver is online nearby right now. Your request can still wait for a driver.",
+  selectedDriver: "Chosen driver",
+  minutes: "min",
+  driverGone:
+    "The driver you chose is no longer available. Pick another or use the default.",
+  activeRideExists:
+    "You already have an active ride. Complete or cancel it before booking another.",
+  driverComing: "Driver on the way",
+  driverHere: "Driver has arrived at your pickup",
+  driverHereNote: "Confirm the plate number before the ride starts.",
+  driverAway: "Driver is near your pickup",
+  approx: "approx.",
+  locationPending:
+    "The driver has not shared a location yet. You will see them as they approach.",
   rideId: "Ride number",
   refresh: "Refresh",
   fareLabel: "Fare",

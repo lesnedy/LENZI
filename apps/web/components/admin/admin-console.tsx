@@ -59,6 +59,28 @@ interface DriverRow {
   total_trips: number;
   created_at: string;
   profile?: { full_name: string | null; phone: string | null; email: string | null };
+  vehicles?: AdminVehicle[];
+  documents?: AdminDocument[];
+}
+
+interface AdminVehicle {
+  id: string;
+  category: string;
+  make: string | null;
+  model: string | null;
+  model_year: number | null;
+  color: string | null;
+  plate_number: string;
+  verification_status: string;
+  active: boolean;
+}
+
+interface AdminDocument {
+  id: string;
+  document_type: string;
+  storage_path: string;
+  status: string;
+  vehicle_id: string | null;
 }
 
 interface RideRow {
@@ -109,6 +131,25 @@ interface AreaRow {
   id: string;
   name: string;
 }
+
+const CORE_DOCUMENTS = ["national_id", "driving_licence", "vehicle_registration"];
+
+const DOCUMENT_LABELS: Record<string, { sw: string; en: string }> = {
+  national_id: { sw: "Kitambulisho cha taifa", en: "National ID" },
+  driving_licence: { sw: "Leseni ya udereva", en: "Driving licence" },
+  vehicle_registration: { sw: "Kadi ya chombo", en: "Vehicle registration" },
+  vehicle_insurance: { sw: "Bima ya chombo", en: "Vehicle insurance" },
+  roadworthiness: { sw: "Ukaguzi wa barabara", en: "Roadworthiness" },
+  vehicle_photo: { sw: "Picha ya chombo", en: "Vehicle photo" },
+  profile_photo: { sw: "Picha ya wasifu", en: "Profile photo" },
+};
+
+const DOCUMENT_STATUS_LABELS: Record<string, { sw: string; en: string }> = {
+  pending: { sw: "Inasubiri", en: "Pending" },
+  approved: { sw: "Imeidhinishwa", en: "Approved" },
+  rejected: { sw: "Imekataliwa", en: "Rejected" },
+  expired: { sw: "Imeisha muda", en: "Expired" },
+};
 
 const STATUS_TONE: Record<string, string> = {
   completed: "bg-leaf/15 text-deep",
@@ -241,19 +282,53 @@ export function AdminConsole() {
 
       const rows = (driverData as DriverRow[] | null) ?? [];
       if (rows.length > 0) {
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("id, full_name, phone, email")
-          .in("id", rows.map((row) => row.user_id));
-        const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+        const driverIds = rows.map((row) => row.user_id);
+        const [{ data: profiles }, { data: vehicleRows }, { data: documentRows }] =
+          await Promise.all([
+            supabase
+              .from("profiles")
+              .select("id, full_name, phone, email")
+              .in("id", driverIds),
+            supabase
+              .from("vehicles")
+              .select(
+                "id, driver_id, category, make, model, model_year, color, plate_number, verification_status, active",
+              )
+              .in("driver_id", driverIds),
+            supabase
+              .from("driver_documents")
+              .select("id, driver_id, document_type, storage_path, status, vehicle_id")
+              .in("driver_id", driverIds),
+          ]);
+        const profilesById = new Map(
+          (profiles ?? []).map((profile) => [profile.id, profile]),
+        );
+        const vehiclesByDriver = new Map<string, AdminVehicle[]>();
+        for (const vehicle of (vehicleRows ?? []) as (AdminVehicle & {
+          driver_id: string;
+        })[]) {
+          const list = vehiclesByDriver.get(vehicle.driver_id) ?? [];
+          list.push(vehicle);
+          vehiclesByDriver.set(vehicle.driver_id, list);
+        }
+        const documentsByDriver = new Map<string, AdminDocument[]>();
+        for (const document of (documentRows ?? []) as (AdminDocument & {
+          driver_id: string;
+        })[]) {
+          const list = documentsByDriver.get(document.driver_id) ?? [];
+          list.push(document);
+          documentsByDriver.set(document.driver_id, list);
+        }
         setDrivers(
           rows.map((row) => {
-            const profile = byId.get(row.user_id);
+            const profile = profilesById.get(row.user_id);
             return {
               ...row,
               profile: profile
                 ? { full_name: profile.full_name, phone: profile.phone, email: profile.email }
                 : undefined,
+              vehicles: vehiclesByDriver.get(row.user_id) ?? [],
+              documents: documentsByDriver.get(row.user_id) ?? [],
             };
           }),
         );
@@ -292,6 +367,19 @@ export function AdminConsole() {
     } finally {
       setBusy(null);
     }
+  }
+
+  async function openDocument(storagePath: string) {
+    if (!supabase) return;
+    setError(null);
+    const { data, error: signedError } = await supabase.storage
+      .from("driver-documents")
+      .createSignedUrl(storagePath, 600);
+    if (signedError || !data?.signedUrl) {
+      setError(signedError?.message ?? "Document link could not be created");
+      return;
+    }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
   async function reviewPayout(id: string, action: string) {
@@ -487,6 +575,7 @@ export function AdminConsole() {
             language={language}
             busy={busy}
             onReview={reviewDriver}
+            onOpenDocument={openDocument}
           />
         )}
 
@@ -688,11 +777,13 @@ function DriversTab({
   language,
   busy,
   onReview,
+  onOpenDocument,
 }: {
   drivers: DriverRow[];
   language: Language;
   busy: string | null;
   onReview: (userId: string, action: string, reason: string) => Promise<void>;
+  onOpenDocument: (storagePath: string) => Promise<void> | void;
 }) {
   const t = language === "sw" ? SW : EN;
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -712,6 +803,21 @@ function DriversTab({
       <div className="mt-4 space-y-3">
         {drivers.map((driver) => {
           const pending = driver.approval_status === "pending";
+          const vehicles = driver.vehicles ?? [];
+          const documents = driver.documents ?? [];
+          const detailsKnown =
+            driver.vehicles !== undefined && driver.documents !== undefined;
+          const activeVehicles = vehicles.filter((vehicle) => vehicle.active).length;
+          const coreDocs = new Set(
+            documents
+              .filter(
+                (document) =>
+                  CORE_DOCUMENTS.includes(document.document_type) &&
+                  document.status !== "rejected",
+              )
+              .map((document) => document.document_type),
+          ).size;
+          const readyToApprove = activeVehicles > 0 && coreDocs >= CORE_DOCUMENTS.length;
           return (
             <div key={driver.user_id} className="rounded-2xl border border-sage-200 p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -741,12 +847,103 @@ function DriversTab({
                     {driver.rating === null ? "—" : driver.rating.toFixed(1)} · {t.joined}{" "}
                     {new Date(driver.created_at).toLocaleDateString(language === "sw" ? "sw-TZ" : "en-TZ")}
                   </p>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {vehicles.map((vehicle) => (
+                      <span
+                        key={vehicle.id}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-sage-200 bg-white px-2.5 py-1 text-[10px] font-bold text-ink"
+                      >
+                        {vehicle.plate_number}
+                        <span className="font-normal text-graphite-400">
+                          {vehicle.category}
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase",
+                            STATUS_TONE[vehicle.verification_status] ??
+                              "bg-sage-100 text-graphite-500",
+                          )}
+                        >
+                          {vehicle.verification_status}
+                          {vehicle.active ? "" : " · off"}
+                        </span>
+                      </span>
+                    ))}
+                    {detailsKnown && vehicles.length === 0 && (
+                      <span className="text-[10px] text-graphite-400">{t.noVehicles}</span>
+                    )}
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase",
+                        coreDocs >= CORE_DOCUMENTS.length
+                          ? "bg-leaf/15 text-deep"
+                          : "bg-amber-50 text-amber-700",
+                      )}
+                    >
+                      {t.coreDocs}: {coreDocs}/{CORE_DOCUMENTS.length}
+                    </span>
+                  </div>
+
+                  <details className="mt-3 rounded-xl border border-sage-200 bg-sage-50/40 px-3 py-2">
+                    <summary className="cursor-pointer text-[11px] font-bold text-graphite-600">
+                      {t.vehicleDocs} ({documents.length})
+                    </summary>
+                    <div className="mt-2 space-y-1.5">
+                      {documents.map((document) => (
+                        <div
+                          key={document.id}
+                          className="flex items-center justify-between gap-2 text-[11px]"
+                        >
+                          <span className="min-w-0 truncate font-semibold text-ink">
+                            {DOCUMENT_LABELS[document.document_type]?.[language] ??
+                              document.document_type}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "rounded-full px-1.5 py-0.5 text-[9px] font-extrabold uppercase",
+                                STATUS_TONE[document.status] ??
+                                  "bg-sage-100 text-graphite-500",
+                              )}
+                            >
+                              {DOCUMENT_STATUS_LABELS[document.status]?.[language] ??
+                                document.status}
+                            </span>
+                            {document.storage_path && (
+                              <button
+                                type="button"
+                                onClick={() => void onOpenDocument(document.storage_path)}
+                                className="rounded-full border border-sage-300 bg-white px-2 py-0.5 text-[9px] font-bold text-deep hover:border-ink"
+                              >
+                                {t.openDocument}
+                              </button>
+                            )}
+                          </span>
+                        </div>
+                      ))}
+                      {documents.length === 0 && (
+                        <p className="text-[11px] text-graphite-400">{t.noDocuments}</p>
+                      )}
+                    </div>
+                  </details>
+
+                  {detailsKnown &&
+                    !readyToApprove &&
+                    (pending ||
+                      driver.approval_status === "draft" ||
+                      driver.approval_status === "rejected") && (
+                      <p className="mt-2 text-[10px] leading-4 text-amber-700">
+                        {t.approveBlocked}
+                      </p>
+                    )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   {(pending || driver.approval_status === "draft" || driver.approval_status === "rejected") && (
                     <ActionButton
                       tone="primary"
+                      disabled={detailsKnown && !readyToApprove}
                       busy={busy === `${driver.user_id}:approve`}
                       onClick={() => onReview(driver.user_id, "approve", "")}
                     >
@@ -1232,18 +1429,20 @@ function ActionButton({
   tone,
   busy,
   onClick,
+  disabled = false,
   children,
 }: {
   tone: "primary" | "danger";
   busy: boolean;
   onClick: () => void;
+  disabled?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={busy}
+      disabled={busy || disabled}
       className={cn(
         "inline-flex h-8 items-center gap-1 rounded-full px-3 text-[10px] font-extrabold transition-colors disabled:opacity-50",
         tone === "primary"
@@ -1327,6 +1526,12 @@ const SW = {
   driverQueue: "Usajili wa madereva",
   driverQueueNote:
     "Idhinisha tu baada ya kuona chombo na nyaraka tatu za msingi. Sababu inahitajika kwa kukataa au kusimamisha.",
+  coreDocs: "Nyaraka za msingi",
+  vehicleDocs: "Chombo na nyaraka",
+  noVehicles: "Hakuna chombo kilichosajiliwa",
+  noDocuments: "Hakuna nyaraka bado",
+  openDocument: "Fungua",
+  approveBlocked: "Ongeza chombo hai na nyaraka tatu za msingi kabla ya kuidhinisha.",
   trips: "Safari",
   rating: "Alama",
   joined: "Alijiunga",
@@ -1419,6 +1624,12 @@ const EN: typeof SW = {
   driverQueue: "Driver applications",
   driverQueueNote:
     "Approve only after seeing a vehicle and the three core documents. A reason is required to reject or suspend.",
+  coreDocs: "Core documents",
+  vehicleDocs: "Vehicle and documents",
+  noVehicles: "No registered vehicle",
+  noDocuments: "No documents yet",
+  openDocument: "Open",
+  approveBlocked: "Add an active vehicle and the three core documents before approving.",
   trips: "Trips",
   rating: "Rating",
   joined: "Joined",

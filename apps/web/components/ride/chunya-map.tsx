@@ -1,6 +1,6 @@
 "use client";
 
-import type { LatLng } from "@lenzi/shared";
+import type { LatLng, VehicleCategory } from "@lenzi/shared";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import "leaflet/dist/leaflet.css";
@@ -13,6 +13,36 @@ type LayerGroup = import("leaflet").LayerGroup;
 
 export type MapPickTarget = "pickup" | "dropoff";
 
+export interface MapDriver {
+  id: string;
+  lat: number;
+  lng: number;
+  category: VehicleCategory;
+  label: string;
+}
+
+const DRIVER_TONE: Record<VehicleCategory, { bg: string; ink: string; badge: string }> = {
+  boda_boda: { bg: "#B7F34A", ink: "#101B2D", badge: "B" },
+  bajaji: { bg: "#F6C445", ink: "#101B2D", badge: "J" },
+  car: { bg: "#5F8A1B", ink: "#FFFFFF", badge: "C" },
+};
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (character) => {
+    switch (character) {
+      case "&":
+        return "&amp;";
+      case "<":
+        return "&lt;";
+      case ">":
+        return "&gt;";
+      case '"':
+        return "&quot;";
+      default:
+        return "&#39;";
+    }
+  });
+
 const LABELS = {
   sw: {
     pickup: "Kuanzia",
@@ -20,6 +50,7 @@ const LABELS = {
     hintPickup: "Gusa ramani kuweka mahali pa kuanzia",
     hintDropoff: "Gusa ramani kuweka unakokwenda",
     live: "Ramani hai · OpenStreetMap",
+    driverMarker: "Dereva wako",
   },
   en: {
     pickup: "Start",
@@ -27,6 +58,7 @@ const LABELS = {
     hintPickup: "Tap the map to set the start point",
     hintDropoff: "Tap the map to set the destination",
     live: "Live map · OpenStreetMap",
+    driverMarker: "Your driver",
   },
 } as const;
 
@@ -39,12 +71,20 @@ const LABELS = {
 export function ChunyaMap({
   pickup,
   dropoff,
+  drivers = [],
+  driverLocation,
+  driverHeading,
+  driverCategory,
   onPick,
   language = "sw",
   className,
 }: {
   pickup: LatLng | null;
   dropoff: LatLng | null;
+  drivers?: MapDriver[];
+  driverLocation?: LatLng | null;
+  driverHeading?: number | null;
+  driverCategory?: VehicleCategory | null;
   onPick?: (point: LatLng, target: MapPickTarget) => void;
   language?: "sw" | "en";
   className?: string;
@@ -53,6 +93,7 @@ export function ChunyaMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const overlayRef = useRef<LayerGroup | null>(null);
+  const fitKeyRef = useRef("");
   const onPickRef = useRef(onPick);
   const targetRef = useRef<MapPickTarget>("pickup");
   const [chosenTarget, setChosenTarget] = useState<MapPickTarget | null>(null);
@@ -168,6 +209,60 @@ export function ChunyaMap({
           };border:2px solid #fff;box-shadow:0 6px 16px rgba(16,27,45,.35);font:800 12px/1 ui-sans-serif,system-ui;">${letter}</span>`,
         });
 
+      // Nearby available drivers. Positions are already rounded by the RPC.
+      for (const driver of drivers) {
+        const tone = DRIVER_TONE[driver.category];
+        L.marker([driver.lat, driver.lng], {
+          icon: L.divIcon({
+            className: "",
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
+            html: `<span style="display:grid;place-items:center;width:26px;height:26px;border-radius:9999px;background:${tone.bg};color:${tone.ink};border:2px solid #fff;box-shadow:0 4px 12px rgba(16,27,45,.3);font:800 10px/1 ui-sans-serif,system-ui;">${tone.badge}</span>`,
+          }),
+          keyboard: false,
+          zIndexOffset: 200,
+        })
+          .bindTooltip(escapeHtml(driver.label), { direction: "top", offset: [0, -12] })
+          .addTo(overlay);
+      }
+
+      // Live approach: dashed line from the assigned driver to the pickup.
+      if (driverLocation && pickup) {
+        L.polyline(
+          [
+            [driverLocation.lat, driverLocation.lng],
+            [pickup.lat, pickup.lng],
+          ],
+          {
+            color: "#5F8A1B",
+            weight: 2,
+            opacity: 0.8,
+            dashArray: "4 5",
+            interactive: false,
+          },
+        ).addTo(overlay);
+      }
+
+      if (driverLocation) {
+        const tone = DRIVER_TONE[driverCategory ?? "car"];
+        const rotation =
+          typeof driverHeading === "number" && Number.isFinite(driverHeading)
+            ? driverHeading
+            : 0;
+        L.marker([driverLocation.lat, driverLocation.lng], {
+          icon: L.divIcon({
+            className: "",
+            iconSize: [34, 34],
+            iconAnchor: [17, 17],
+            html: `<span style="display:grid;place-items:center;width:34px;height:34px;border-radius:9999px;background:#101B2D;border:2px solid ${tone.bg};box-shadow:0 6px 18px rgba(16,27,45,.45);"><span style="display:grid;place-items:center;width:100%;height:100%;transform:rotate(${rotation}deg);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${tone.bg}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span></span>`,
+          }),
+          keyboard: false,
+          zIndexOffset: 600,
+        })
+          .bindTooltip(labels.driverMarker, { direction: "top", offset: [0, -18] })
+          .addTo(overlay);
+      }
+
       if (pickup && dropoff) {
         L.polyline(
           [
@@ -205,20 +300,35 @@ export function ChunyaMap({
       }
 
       if (pickup && dropoff) {
-        map.fitBounds(
-          [
-            [pickup.lat, pickup.lng],
-            [dropoff.lat, dropoff.lng],
-          ],
-          { padding: [48, 48], maxZoom: 15 },
-        );
+        const fitKey = `${pickup.lat},${pickup.lng},${dropoff.lat},${dropoff.lng}`;
+        if (fitKeyRef.current !== fitKey) {
+          fitKeyRef.current = fitKey;
+          map.fitBounds(
+            [
+              [pickup.lat, pickup.lng],
+              [dropoff.lat, dropoff.lng],
+            ],
+            { padding: [48, 48], maxZoom: 15 },
+          );
+        }
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [pickup, dropoff, ready, labels.pickup, labels.dropoff]);
+  }, [
+    pickup,
+    dropoff,
+    drivers,
+    driverLocation,
+    driverHeading,
+    driverCategory,
+    ready,
+    labels.pickup,
+    labels.dropoff,
+    labels.driverMarker,
+  ]);
 
   return (
     <div

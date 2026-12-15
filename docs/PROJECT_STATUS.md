@@ -887,3 +887,60 @@ Requested: sign in as the platform administrator to verify drivers.
   removed afterwards (0 leftover rows). No rides or payments were created;
   Production was not contacted. Close the admin session before working as a
   driver in another tab.
+
+---
+
+## 20. Nearby drivers, preferred booking and live tracking (2026-12-15)
+
+Requested: let a passenger see nearby drivers, choose one, confirm the booking
+and track the driver arriving. Migration
+`20261214130000_nearby_drivers_and_preferred_booking.sql` was added and applied
+to LENZI-DEV.
+
+- **Nearby drivers.** `get_nearby_drivers(lat, lng, service_type)` returns up
+  to 10 approved, online, idle drivers with a fresh location and an approved
+  active vehicle of the requested category. It returns first name, vehicle,
+  rating, trip count, distance, ETA and coordinates rounded to three decimals;
+  it never returns a phone number. `get_nearby_driver_counts` now applies the
+  same 10-minute location freshness rule.
+- **Preferred booking.** `request_ride` gained an optional
+  `p_preferred_driver_id`. When supplied, the ride validates that the driver is
+  still eligible and sends the offer only to that driver; on decline or expiry
+  the normal nearby dispatch takes over. If the chosen driver went offline,
+  the RPC raises `Selected driver is no longer available` before creating a
+  ride. The old 10-argument signature was dropped to avoid PostgREST overload
+  ambiguity.
+- **Live tracking.** `get_ride_detail` now returns the assigned vehicle
+  category. The passenger map draws nearby drivers, then replaces them with the
+  assigned driver, a dashed approach line, heading and live distance/ETA while
+  the ride is `accepted`, `driver_arriving` or `driver_arrived`.
+- **Admin queue.** Driver cards now load the vehicles and documents for every
+  applicant, show the vehicle, plate, status and a core-document count, link
+  the three required documents through short-lived signed URLs, and disable
+  **Idhinisha** until an active vehicle and all three core documents exist.
+  Approving a driver now also approves their pending documents through a new
+  trigger.
+- **Verified on DEV.** A temporary driver (vehicle `VRF 900` plus national ID,
+  driving licence and vehicle registration) appeared in the admin queue with
+  `3/3` core documents; the admin clicked **Idhinisha** and the driver, vehicle
+  and all three documents became `approved` (role `driver`, reviewed
+  documents). The temporary auth user was then deleted (0 profiles, vehicles,
+  documents or rides left).
+- **Passenger flow verified.** With the demo driver online near Chunya, the
+  passenger saw one nearby car (50 m, ~1 min), selected Juma, confirmed a
+  5.2 km / TZS 21,000 ride and observed that only Juma received the offer. After
+  acceptance the passenger saw the driver and plate, a live map, `222 m ·
+  ~1 min`, then `Dereva anakuja` and `Dereva amefika`. The test ride, its
+  notifications and the temporary driver location were deleted, and Juma's
+  demo profile was restored exactly.
+- **Robustness fix.** The passenger status panel now tolerates the
+  driver-facing ride payload, which omits `rating` and `totalTrips`. Without
+  the guard, a shared browser session could crash the panel with
+  `Cannot read properties of undefined (reading 'toFixed')`.
+- **Checks.** `npm test` passes 12 files / 109 tests, and `npm run check`
+  (shared tests, lint, typecheck and the production build) passes. Migration
+  history on DEV is **20 versions, 0 pending**. Production was not contacted.
+
+> Demo note: two tabs in the same browser share the Supabase auth cookie. To
+> demo passenger and driver at the same time, use separate browser profiles or
+> windows; otherwise signing in as the driver replaces the passenger session.
