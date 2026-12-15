@@ -953,3 +953,45 @@ to LENZI-DEV.
 > Demo note: two tabs in the same browser share the Supabase auth cookie. To
 > demo passenger and driver at the same time, use separate browser profiles or
 > windows; otherwise signing in as the driver replaces the passenger session.
+
+---
+
+## 21. Road-distance fares (2026-12-15)
+
+Requested: stop pricing rides from straight-line displacement and charge the
+distance the vehicle actually drives. Migration
+`20261215120000_road_distance_fares.sql` was added and applied to LENZI-DEV.
+
+- **Why.** `quote_ride` multiplied the haversine (as-the-crow-flies) distance by
+  a flat 1.35 road factor. A measured Chunya trip was 7.3 km of road but only
+  3.9 km straight-line, so the fare was about 40% too low; other routes were
+  overcharged.
+- **Engine.** `quote_ride` now requires `p_route_distance_km` and
+  `p_route_duration_min` and prices those numbers, reporting
+  `estimateSource = routed_road_distance`. Displacement is kept only as a sanity
+  bound: a routed distance below 98% of the straight line, or above
+  `pricing.max_road_factor` (default 4.0) times it, is rejected with
+  `Routed distance is not consistent with the pickup and dropoff`. Journeys
+  above 500 km are still rejected.
+- **Booking.** `request_ride` gained the same two required arguments and forwards
+  them to `quote_ride`, so the authoritative booking quote uses the routed
+  numbers too. Both previous signatures were dropped so PostgREST resolves one
+  overload.
+- **Routing.** New server route
+  `apps/web/app/api/route-distance/route.ts` asks an OSRM-compatible engine for
+  the route, then the planner passes the result to `quote_ride`. The base URL
+  comes from the server-only `ROUTING_BASE_URL`, defaulting to the OSRM public
+  demo server; it is never shipped to the browser. A 7 s timeout protects the
+  quote, responses are cached in memory for 5 minutes, and a routing failure
+  shows a localised "road distance unavailable" message instead of falling back
+  to displacement.
+- **Verified on DEV.** For the map points used in the UI test, OSRM returned
+  12.63 km / 18.5 min and the planner quoted **TZS 25,250** for boda (12.62 km
+  × TZS 2,000 → 25,240, rounded to 25,250). The created ride stored
+  `estimated_distance_km = 12.62`, `estimated_duration_min = 19`,
+  `estimate_source = routed_road_distance`. A forged 0.5 km route and a 200 km
+  route on a 9.4 km trip were both rejected. The test ride and its
+  notifications were deleted afterwards.
+- **Checks.** `npm test` passes 13 files / 114 tests; lint and typecheck pass.
+  Migration history on DEV is **21 versions, 0 pending**. Production was not
+  contacted.

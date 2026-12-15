@@ -436,12 +436,55 @@ export function RidePlanner() {
     const timer = setTimeout(async () => {
       setQuoteState("loading");
       setQuoteError(null);
+      setQuote(null);
+
+      // Fare must follow the distance a vehicle actually drives. The browser
+      // asks our server route for the routed distance, then the fare engine
+      // prices it; straight-line displacement is only a sanity bound in SQL.
+      const params = new URLSearchParams({
+        pickupLat: String(pickup.lat),
+        pickupLng: String(pickup.lng),
+        dropoffLat: String(dropoff.lat),
+        dropoffLng: String(dropoff.lng),
+      });
+
+      let routeDistanceKm: number;
+      let routeDurationMin: number | null;
+      try {
+        const response = await fetch(`/api/route-distance?${params.toString()}`, {
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("route unavailable");
+        const route = (await response.json()) as {
+          distanceKm?: unknown;
+          durationMin?: unknown;
+        };
+        if (typeof route.distanceKm !== "number" || !Number.isFinite(route.distanceKm)) {
+          throw new Error("route unavailable");
+        }
+        routeDistanceKm = route.distanceKm;
+        routeDurationMin =
+          typeof route.durationMin === "number" && Number.isFinite(route.durationMin)
+            ? route.durationMin
+            : null;
+      } catch {
+        if (!active) return;
+        setQuote(null);
+        setQuoteState("error");
+        setQuoteError(language === "sw" ? SW.routeUnavailable : EN.routeUnavailable);
+        return;
+      }
+
+      if (!active) return;
+
       const { data, error } = await supabase.rpc("quote_ride", {
         p_service_type_id: serviceId,
         p_pickup_lat: pickup.lat,
         p_pickup_lng: pickup.lng,
         p_dropoff_lat: dropoff.lat,
         p_dropoff_lng: dropoff.lng,
+        p_route_distance_km: routeDistanceKm,
+        p_route_duration_min: routeDurationMin,
       });
       if (!active) return;
       if (error) {
@@ -458,7 +501,7 @@ export function RidePlanner() {
       active = false;
       clearTimeout(timer);
     };
-  }, [supabase, pickup, dropoff, serviceId, servicesState]);
+  }, [supabase, pickup, dropoff, serviceId, servicesState, language]);
 
   function useMyLocation() {
     setGeoError(null);
@@ -508,6 +551,8 @@ export function RidePlanner() {
         p_dropoff_lat: dropoff.lat,
         p_dropoff_lng: dropoff.lng,
         p_dropoff_address: dropoffAddress,
+        p_route_distance_km: quote.distanceKm,
+        p_route_duration_min: quote.durationMinutes,
         p_payment_method: "cash",
         p_client_request_id: crypto.randomUUID(),
         p_promotion_code: promo.trim() || null,
@@ -1447,6 +1492,8 @@ const SW = {
   pinnedAddress: "Mahali nilichagua kwenye ramani",
   geoUnsupported: "Kifaa hiki hakitumii huduma ya eneo.",
   geoDenied: "Ruhusa ya eneo imekataliwa. Weka mahali kwa mkono au chagua kwenye ramani.",
+  routeUnavailable:
+    "Umbali wa barabara haupatikani kwa sasa. Bei haiwezi kuhesabiwa; jaribu tena baada ya muda mfupi.",
   chooseTitle: "Chagua aina ya safari",
   paymentTitle: "Njia ya malipo",
   cash: "Pesa taslimu",
@@ -1534,6 +1581,8 @@ const EN: typeof SW = {
   pinnedAddress: "Pinned on map",
   geoUnsupported: "This device does not support location services.",
   geoDenied: "Location permission was denied. Enter a place manually or pick it on the map.",
+  routeUnavailable:
+    "Road distance is unavailable right now, so the fare cannot be calculated. Try again shortly.",
   chooseTitle: "Choose your ride",
   paymentTitle: "Payment method",
   cash: "Cash",
