@@ -17,6 +17,7 @@ import {
   MapPin,
   Navigation,
   Power,
+  RefreshCw,
   Star,
   Upload,
   Wallet,
@@ -144,9 +145,27 @@ export function DriverConsole() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [locationState, setLocationState] = useState<
+    "checking" | "device" | "last_known" | "unavailable"
+  >("checking");
   const watchRef = useRef<number | null>(null);
 
   const t = language === "sw" ? SW : EN;
+
+  const readDevicePosition = useCallback(async (): Promise<GeolocationPosition | null> => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return null;
+    try {
+      return await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 0,
+        });
+      });
+    } catch {
+      return null;
+    }
+  }, []);
 
   const ensureDriverProfile = useCallback(async () => {
     if (!supabase) return;
@@ -278,33 +297,56 @@ export function DriverConsole() {
       return;
     }
 
-    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    let active = true;
 
-    watchRef.current = navigator.geolocation.watchPosition(
-      (position) => {
-        void supabase.rpc("update_driver_location", {
-          p_lat: position.coords.latitude,
-          p_lng: position.coords.longitude,
-          p_heading: position.coords.heading,
-          p_speed_mps: position.coords.speed,
-          p_accuracy_m: position.coords.accuracy,
-        });
-      },
-      (error) => {
-        if (error.code === error.PERMISSION_DENIED) {
-          setActionError(t.locationLost);
-        }
-      },
-      { enableHighAccuracy: true, maximumAge: 15000 },
-    );
+    // A heartbeat keeps the stored point fresh while the dashboard is open, so
+    // a browser that denies geolocation does not silently drop the driver out
+    // of matching after ten minutes. It never invents or moves the point.
+    const refreshLocation = async () => {
+      const { data } = await supabase.rpc("refresh_driver_location");
+      if (!active) return;
+      const refreshed = (data as { refreshed?: boolean } | null)?.refreshed === true;
+      setLocationState((current) => {
+        if (refreshed) return current === "device" ? current : "last_known";
+        return "unavailable";
+      });
+    };
+
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      void refreshLocation();
+    } else {
+      watchRef.current = navigator.geolocation.watchPosition(
+        (position) => {
+          void supabase
+            .rpc("update_driver_location", {
+              p_lat: position.coords.latitude,
+              p_lng: position.coords.longitude,
+              p_heading: position.coords.heading,
+              p_speed_mps: position.coords.speed,
+              p_accuracy_m: position.coords.accuracy,
+            })
+            .then(({ error }) => {
+              if (!error) setLocationState("device");
+            });
+        },
+        (error) => {
+          if (error.code === error.PERMISSION_DENIED) void refreshLocation();
+        },
+        { enableHighAccuracy: true, maximumAge: 15000 },
+      );
+    }
+
+    const heartbeat = setInterval(() => void refreshLocation(), 120_000);
 
     return () => {
+      active = false;
+      clearInterval(heartbeat);
       if (watchRef.current !== null) {
         navigator.geolocation.clearWatch(watchRef.current);
         watchRef.current = null;
       }
     };
-  }, [supabase, driver, t]);
+  }, [supabase, driver]);
 
   async function toggleAvailability() {
     if (!supabase || !driver) return;
@@ -323,52 +365,79 @@ export function DriverConsole() {
       }
 
       // Going online without a location is useless: matching only considers
-      // drivers with a location fresher than ten minutes. Ask for a position
-      // first so "online" always means discoverable, and tell the driver why
-      // when the browser refuses.
+      // drivers with a location fresher than ten minutes. go_online stores a
+      // device fix and switches availability on atomically; if the browser
+      // denies location it falls back to a recent last-known point or refuses.
       if (goingOnline) {
-        if (typeof navigator === "undefined" || !navigator.geolocation) {
-          setActionError(t.locationUnsupported);
-          return;
-        }
-
-        let position: GeolocationPosition;
-        try {
-          position = await new Promise<GeolocationPosition>((resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(resolve, reject, {
-              enableHighAccuracy: true,
-              timeout: 12000,
-              maximumAge: 0,
-            });
-          });
-        } catch {
-          setActionError(t.locationRequired);
-          return;
-        }
-
-        const { error: locationError } = await supabase.rpc("update_driver_location", {
-          p_lat: position.coords.latitude,
-          p_lng: position.coords.longitude,
-          p_heading: position.coords.heading,
-          p_speed_mps: position.coords.speed,
-          p_accuracy_m: position.coords.accuracy,
+        const position = await readDevicePosition();
+        const { data, error } = await supabase.rpc("go_online", {
+          p_lat: position?.coords.latitude ?? null,
+          p_lng: position?.coords.longitude ?? null,
+          p_heading: position?.coords.heading ?? null,
+          p_speed_mps: position?.coords.speed ?? null,
+          p_accuracy_m: position?.coords.accuracy ?? null,
         });
-        if (locationError) {
-          setActionError(locationError.message);
+
+        if (error) {
+          setActionError(
+            !position && /location/i.test(error.message)
+              ? t.locationRequired
+              : error.message,
+          );
+          setLocationState(position ? "device" : "unavailable");
           return;
         }
+
+        const source = (data as { location?: { source?: string } } | null)?.location?.source;
+        setLocationState(source === "last_known" ? "last_known" : "device");
+        setActionMessage(source === "last_known" ? t.nowOnlineLastKnown : t.nowOnline);
+      } else {
+        const { error } = await supabase.rpc("set_driver_availability", {
+          p_availability: "offline",
+        });
+        if (error) {
+          setActionError(error.message);
+          return;
+        }
+
+        setLocationState("checking");
+        setActionMessage(t.nowOffline);
       }
 
-      const { error } = await supabase.rpc("set_driver_availability", {
-        p_availability: goingOnline ? "online" : "offline",
+      await loadDriver();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function retryLocation() {
+    if (!supabase || !driver) return;
+    setBusy("location");
+    setActionError(null);
+    try {
+      const position = await readDevicePosition();
+      if (!position) {
+        const { data } = await supabase.rpc("refresh_driver_location");
+        const refreshed = (data as { refreshed?: boolean } | null)?.refreshed === true;
+        setLocationState(refreshed ? "last_known" : "unavailable");
+        if (!refreshed) setActionError(t.locationRequired);
+        return;
+      }
+
+      const { error } = await supabase.rpc("update_driver_location", {
+        p_lat: position.coords.latitude,
+        p_lng: position.coords.longitude,
+        p_heading: position.coords.heading,
+        p_speed_mps: position.coords.speed,
+        p_accuracy_m: position.coords.accuracy,
       });
       if (error) {
         setActionError(error.message);
         return;
       }
 
-      setActionMessage(goingOnline ? t.nowOnline : t.nowOffline);
-      await loadDriver();
+      setLocationState("device");
+      setActionMessage(t.locationRestored);
     } finally {
       setBusy(null);
     }
@@ -751,6 +820,33 @@ export function DriverConsole() {
                     )}
                   </button>
                 </div>
+                {driver?.availability !== "offline" &&
+                  locationState !== "checking" &&
+                  locationState !== "device" && (
+                    <div className="mt-5 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-[11px] leading-5 text-amber-100">
+                      <div className="flex items-start gap-2">
+                        <MapPin size={13} className="mt-0.5 shrink-0" />
+                        <p className="flex-1">
+                          {locationState === "last_known"
+                            ? t.locationLastKnown
+                            : t.locationLost}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={retryLocation}
+                        disabled={busy === "location"}
+                        className="mt-2 inline-flex h-9 items-center gap-2 rounded-full bg-lime px-4 text-[11px] font-extrabold text-ink disabled:opacity-60"
+                      >
+                        {busy === "location" ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <RefreshCw size={13} />
+                        )}
+                        {t.retryLocation}
+                      </button>
+                    </div>
+                  )}
                 <div className="mt-5 grid grid-cols-3 gap-2 text-center">
                   <MiniStat
                     light={driver?.availability !== "offline"}
@@ -1478,6 +1574,12 @@ const SW = {
   offlineNote: "Weka mtandaoni ili kupokea maombi ya safari.",
   nowOnline: "Upo mtandaoni. Tafuta eneo lako ili kupokea maombi.",
   nowOffline: "Upo nje ya mtandao. Eneo lako haliandikwi.",
+  nowOnlineLastKnown:
+    "Upo mtandaoni. Tunatumia eneo lako la mwisho hadi ufikiaji wa eneo uruhusiwe.",
+  locationLastKnown:
+    "Tunatumia eneo lako la mwisho. Ruhusu ufikiaji wa eneo ili abiria wakuone kwa usahihi.",
+  retryLocation: "Jaribu tena",
+  locationRestored: "Eneo lako limepatikana. Abiria wanaweza kukuona.",
   locationRequired:
     "Hatuwezi kukupa safari bila eneo lako. Ruhusu ufikiaji wa eneo kwenye kivinjari kisha ujaribu tena.",
   locationUnsupported: "Kifaa hiki hakitumii huduma ya eneo.",
@@ -1570,6 +1672,12 @@ const EN: typeof SW = {
   offlineNote: "Go online to receive ride requests.",
   nowOnline: "You are online. Share your location to receive nearby requests.",
   nowOffline: "You are offline. Your location is no longer recorded.",
+  nowOnlineLastKnown:
+    "You are online. We are using your last known location until location access is allowed.",
+  locationLastKnown:
+    "We are using your last known location. Allow location access so passengers can find you accurately.",
+  retryLocation: "Try again",
+  locationRestored: "Your location is available again. Passengers can see you.",
   locationRequired:
     "We can't send you rides without your location. Allow location access in the browser, then try again.",
   locationUnsupported: "This device does not support location services.",

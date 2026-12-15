@@ -20,7 +20,7 @@
 | Area | State | Ready? |
 |---|---|---|
 | Environment separation (DEV/PROD) | Canonical mapping and read-only guard in place | Yes |
-| Schema on LENZI-DEV | Twenty-one migrations applied and verified | Yes (DEV only) |
+| Schema on LENZI-DEV | Twenty-two migrations applied and verified | Yes (DEV only) |
 | Security remediation migration | Applied to DEV, verified | Yes (DEV only) |
 | Driver document integrity migration | Applied to DEV | Yes (DEV only) |
 | Ride transition/counter migration | Applied to DEV | Yes (DEV only) |
@@ -88,10 +88,11 @@ Five were applied on **2026-12-13** and six on **2026-12-14/15** through
 | `20261214125000_driver_self_service_profile.sql` | Add `ensure_driver_profile()` so a passenger choosing "Become a driver" gets a driver profile before saving vehicles/documents; promote to driver on application submit | Applied to DEV |
 | `20261214130000_nearby_drivers_and_preferred_booking.sql` | Add the sanitised `get_nearby_drivers()` RPC, an optional preferred driver on `request_ride`, vehicle category in `get_ride_detail`, and automatic document approval when a driver is approved | Applied to DEV |
 | `20261215120000_road_distance_fares.sql` | Price rides from routed road distance and duration, keep displacement only as a sanity bound, and add the server-side OSRM distance proxy | Applied to DEV |
+| `20261215130000_driver_online_location_heartbeat.sql` | Add atomic `go_online()` with a last-known fallback and `refresh_driver_location()` so an online driver stays discoverable when geolocation is blocked | Applied to DEV |
 
-All twelve are additive or `create or replace` and change no table row (except
+All thirteen are additive or `create or replace` and change no table row (except
 the intended fare-rule rows), policy, storage object or enum. Migration
-history on DEV now records **21 versions, 0 pending**.
+history on DEV now records **22 versions, 0 pending**.
 
 ### 3.2 ACL matrix (after the security remediation)
 
@@ -308,7 +309,7 @@ Production.
 
 ## 6. Data, RLS and storage readiness
 
-- Twenty-one migrations are applied on LENZI-DEV; **29 public tables, all 29 with
+- Twenty-two migrations are applied on LENZI-DEV; **29 public tables, all 29 with
   RLS enabled**. `driver_balance_adjustments` is the new recovery-ledger table.
 - DEV holds only demo and verification data: 4 profiles (three demo accounts
   and one draft driver), 2 vehicles (one approved demo car and one pending
@@ -338,7 +339,7 @@ Production.
 ### After the DEV apply — done 2026-12-13
 
 - [x] `supabase db push` completed with exit 0.
-- [x] `supabase migration list --remote` shows all 21 versions recorded and none
+- [x] `supabase migration list --remote` shows all 22 versions recorded and none
       pending.
 - [x] Post-apply ACL query: `anon` EXECUTE only on `quote_ride`,
       `authenticated` EXECUTE on 25 (not `expire_stale_offers`), and
@@ -356,7 +357,7 @@ Production.
 
 - [ ] Obtain the exact Production change window and explicit approval.
 - [ ] Take a Production snapshot/backup before applying.
-- [ ] Apply the same 21 migrations to Production in filename order.
+- [ ] Apply the same 22 migrations to Production in filename order.
 - [ ] Publish the production fare rules for all three services and the
       operating area.
 - [ ] Enable and monitor the offer-expiry scheduler on Production.
@@ -389,7 +390,7 @@ The live matrix remains a hard gate before Production.
 ## 9. Explicit safety confirmation
 
 - Production `hzpaxwnswiokkpxurlro` was not contacted or modified.
-- The 21 migrations were applied to **LENZI-DEV only** through
+- The 22 migrations were applied to **LENZI-DEV only** through
   `supabase db push`; none is applied to Production.
 - No `APPLY_ALL.sql` or manual migration SQL was run.
 - The only business rows on DEV are the demo accounts, their two vehicles and

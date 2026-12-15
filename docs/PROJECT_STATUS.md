@@ -950,9 +950,9 @@ to LENZI-DEV.
   after going online and ignored geolocation errors, so a driver could look
   "online" while no location was ever recorded — and matching skips drivers
   without a location fresher than 10 minutes. Going online now requests a
-  position first, uploads it, and refuses to go online with a localised message
-  when location is unavailable. A later permission denial also surfaces a
-  warning instead of failing silently.
+  position first. Refined in §22: going online is atomic with a device fix or a
+  recent last-known point, and a heartbeat keeps the driver discoverable when
+  the browser denies location.
 - **Checks.** `npm test` passes 12 files / 109 tests, and `npm run check`
   (shared tests, lint, typecheck and the production build) passes. Migration
   history on DEV is **20 versions, 0 pending**. Production was not contacted.
@@ -1002,3 +1002,43 @@ distance the vehicle actually drives. Migration
 - **Checks.** `npm test` passes 13 files / 114 tests; lint and typecheck pass.
   Migration history on DEV is **21 versions, 0 pending**. Production was not
   contacted.
+
+---
+
+## 22. Driver online presence and location heartbeat (2026-12-15)
+
+Requested: stop the driver dashboard showing "Eneo lako halipatikani" while the
+driver is online, and keep visibility working when the browser denies
+geolocation. Migration
+`20261215130000_driver_online_location_heartbeat.sql` was added and applied to
+LENZI-DEV.
+
+- **Ordering regression fixed.** The previous console uploaded a position with
+  `update_driver_location()` *before* switching availability, but that RPC
+  refuses to run while the driver is offline (`Location updates require online
+  availability`). Going online could therefore fail even with location enabled.
+- **Atomic online.** New `go_online(lat, lng, ...)` validates the same
+  preconditions as `set_driver_availability('online')` (approved, consent,
+  approved active vehicle, no active ride), stores the device fix in
+  `driver_locations` and `driver_profiles`, and turns availability on in one
+  transaction. `set_driver_availability` remains for going offline.
+- **Last-known fallback.** With no device position, `go_online` reuses the last
+  stored point when it is younger than
+  `matching.location_heartbeat_max_minutes` (default 60, capped at 24 h) and
+  reports `source = 'last_known'`; otherwise it raises `Location is required to
+  go online` and the driver stays offline.
+- **Heartbeat.** `refresh_driver_location()` marks the stored point fresh while
+  availability is online or busy, but never invents or moves it. The console
+  calls it on a permission error, every two minutes, and from **Jaribu tena**.
+  This keeps an online driver inside the 10-minute matching window when
+  geolocation is blocked; the card says the last known location is in use.
+- **Verified on DEV.** Both demo drivers went online with a device fix
+  (`source: device`), the heartbeat returned a fresh timestamp, and a second
+  `go_online` with no coordinates returned `source: last_known`. The passenger
+  RPC then listed `LENZI · TA123` (0.84 km) for bajaji and
+  `Juma · MC 447 DEF` (0.56 km) for car. In the browser the driver card showed
+  **ONLINE**, the last-known notice and **Jaribu tena** with no console errors,
+  and the open dashboard refreshed `location_updated_at` through the heartbeat.
+- **Checks.** `npm test` passes 14 files / 118 tests; lint, typecheck and
+  `npm run check` pass. Migration history on DEV is **22 versions, 0 pending**.
+  Production was not contacted.

@@ -15,10 +15,10 @@
 
 ## 1. Scope
 
-Apply the 21 migrations in `supabase/migrations/` to Production in filename
+Apply the 22 migrations in `supabase/migrations/` to Production in filename
 order, enable the offer-expiry scheduler, then deploy the web app.
 
-The twelve newest migrations are:
+The thirteen newest migrations are:
 
 | Version | File |
 |---|---|
@@ -34,8 +34,9 @@ The twelve newest migrations are:
 | `20261214125000` | `20261214125000_driver_self_service_profile.sql` |
 | `20261214130000` | `20261214130000_nearby_drivers_and_preferred_booking.sql` |
 | `20261215120000` | `20261215120000_road_distance_fares.sql` |
+| `20261215130000` | `20261215130000_driver_online_location_heartbeat.sql` |
 
-All 21 are already applied and verified on LENZI-DEV.
+All 22 are already applied and verified on LENZI-DEV.
 
 ## 2. Preconditions
 
@@ -101,7 +102,7 @@ After the apply:
 npx supabase migration list --remote
 ```
 
-Expected: all 21 versions recorded, 0 pending.
+Expected: all 22 versions recorded, 0 pending.
 
 Then leave the temporary directory and delete it so its `.temp` link state does
 not persist:
@@ -184,7 +185,7 @@ Only after the database verification passes.
 
 ## 7. Rollback
 
-There is no down migration for the seven new files.
+There is no down migration for the eight new files.
 
 1. If the schema apply fails mid-way, stop. Do not re-run blindly.
 2. Restore the pre-window backup/snapshot if verification fails or the app is
@@ -206,7 +207,7 @@ There is no down migration for the seven new files.
 Stop and escalate if any of these occurs:
 
 - The dry-run lists an unexpected migration or skips one.
-- Migration history on Production does not match the expected 21.
+- Migration history on Production does not match the expected 22.
 - Any advisor `ERROR` appears.
 - `pg_cron` is unavailable or the job does not become active.
 - A business table is unexpectedly non-empty in a way that suggests the wrong
