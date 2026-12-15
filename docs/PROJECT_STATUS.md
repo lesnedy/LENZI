@@ -1031,14 +1031,20 @@ LENZI-DEV.
   availability is online or busy, but never invents or moves it. The console
   calls it on a permission error, every two minutes, and from **Jaribu tena**.
   This keeps an online driver inside the 10-minute matching window when
-  geolocation is blocked; the card says the last known location is in use.
+  geolocation is blocked.
+- **Quiet fallback.** While the last-known point is usable, the dashboard shows
+  only a small `ENEO LA MWISHO` chip beside `ONLINE`; the amber warning appears
+  only when no usable point exists. The console reads the Permissions API: a
+  hard denial explains the site setting and offers **Pakia upya** instead of a
+  retry that cannot succeed.
 - **Verified on DEV.** Both demo drivers went online with a device fix
   (`source: device`), the heartbeat returned a fresh timestamp, and a second
   `go_online` with no coordinates returned `source: last_known`. The passenger
   RPC then listed `LENZI · TA123` (0.84 km) for bajaji and
-  `Juma · MC 447 DEF` (0.56 km) for car. In the browser the driver card showed
-  **ONLINE**, the last-known notice and **Jaribu tena** with no console errors,
-  and the open dashboard refreshed `location_updated_at` through the heartbeat.
+  `Juma · MC 447 DEF` (0.56 km) for car. In a browser whose geolocation is
+  denied, the card showed **ONLINE** and the `ENEO LA MWISHO` chip with no
+  alert and no console errors, and the open dashboard refreshed
+  `location_updated_at` through the heartbeat.
 - **Checks.** `npm test` passes 14 files / 118 tests; lint, typecheck and
   `npm run check` pass. Migration history on DEV is **22 versions, 0 pending**.
   Production was not contacted.

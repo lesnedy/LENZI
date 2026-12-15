@@ -148,9 +148,33 @@ export function DriverConsole() {
   const [locationState, setLocationState] = useState<
     "checking" | "device" | "last_known" | "unavailable"
   >("checking");
+  const [permissionDenied, setPermissionDenied] = useState(false);
   const watchRef = useRef<number | null>(null);
 
   const t = language === "sw" ? SW : EN;
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.permissions?.query) return;
+    let active = true;
+    let status: PermissionStatus | null = null;
+
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((result) => {
+        if (!active) return;
+        status = result;
+        setPermissionDenied(result.state === "denied");
+        result.onchange = () => {
+          if (active) setPermissionDenied(result.state === "denied");
+        };
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+      if (status) status.onchange = null;
+    };
+  }, []);
 
   const readDevicePosition = useCallback(async (): Promise<GeolocationPosition | null> => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return null;
@@ -600,6 +624,17 @@ export function DriverConsole() {
                   {driver?.availability}
                 </span>
               )}
+              {approved &&
+                driver?.availability !== "offline" &&
+                locationState === "last_known" && (
+                  <span
+                    title={t.locationLastKnown}
+                    className="inline-flex items-center gap-1 rounded-full border border-sage-300 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-graphite-500"
+                  >
+                    <MapPin size={10} />
+                    {t.lastKnownChip}
+                  </span>
+                )}
               {driver?.rating !== null && driver?.rating !== undefined && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[10px] font-bold text-ink">
                   <Star size={11} className="fill-amber-400 text-amber-400" />
@@ -820,33 +855,33 @@ export function DriverConsole() {
                     )}
                   </button>
                 </div>
-                {driver?.availability !== "offline" &&
-                  locationState !== "checking" &&
-                  locationState !== "device" && (
-                    <div className="mt-5 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-[11px] leading-5 text-amber-100">
-                      <div className="flex items-start gap-2">
-                        <MapPin size={13} className="mt-0.5 shrink-0" />
-                        <p className="flex-1">
-                          {locationState === "last_known"
-                            ? t.locationLastKnown
-                            : t.locationLost}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={retryLocation}
-                        disabled={busy === "location"}
-                        className="mt-2 inline-flex h-9 items-center gap-2 rounded-full bg-lime px-4 text-[11px] font-extrabold text-ink disabled:opacity-60"
-                      >
-                        {busy === "location" ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          <RefreshCw size={13} />
-                        )}
-                        {t.retryLocation}
-                      </button>
+                {driver?.availability !== "offline" && locationState === "unavailable" && (
+                  <div className="mt-5 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-[11px] leading-5 text-amber-100">
+                    <div className="flex items-start gap-2">
+                      <MapPin size={13} className="mt-0.5 shrink-0" />
+                      <p className="flex-1">
+                        {permissionDenied ? t.locationDenied : t.locationLost}
+                      </p>
                     </div>
-                  )}
+                    <button
+                      type="button"
+                      onClick={
+                        permissionDenied
+                          ? () => window.location.reload()
+                          : retryLocation
+                      }
+                      disabled={busy === "location"}
+                      className="mt-2 inline-flex h-9 items-center gap-2 rounded-full bg-lime px-4 text-[11px] font-extrabold text-ink disabled:opacity-60"
+                    >
+                      {busy === "location" ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <RefreshCw size={13} />
+                      )}
+                      {permissionDenied ? t.reloadPage : t.retryLocation}
+                    </button>
+                  </div>
+                )}
                 <div className="mt-5 grid grid-cols-3 gap-2 text-center">
                   <MiniStat
                     light={driver?.availability !== "offline"}
@@ -1578,7 +1613,11 @@ const SW = {
     "Upo mtandaoni. Tunatumia eneo lako la mwisho hadi ufikiaji wa eneo uruhusiwe.",
   locationLastKnown:
     "Tunatumia eneo lako la mwisho. Ruhusu ufikiaji wa eneo ili abiria wakuone kwa usahihi.",
+  lastKnownChip: "Eneo la mwisho",
+  locationDenied:
+    "Eneo la kifaa limezuiwa kwenye kivinjari hiki. Ruhusu eneo kwenye mipangilio ya tovuti, kisha pakia upya ukurasa.",
   retryLocation: "Jaribu tena",
+  reloadPage: "Pakia upya",
   locationRestored: "Eneo lako limepatikana. Abiria wanaweza kukuona.",
   locationRequired:
     "Hatuwezi kukupa safari bila eneo lako. Ruhusu ufikiaji wa eneo kwenye kivinjari kisha ujaribu tena.",
@@ -1676,7 +1715,11 @@ const EN: typeof SW = {
     "You are online. We are using your last known location until location access is allowed.",
   locationLastKnown:
     "We are using your last known location. Allow location access so passengers can find you accurately.",
+  lastKnownChip: "Last known",
+  locationDenied:
+    "Device location is blocked in this browser. Allow location in the site settings, then reload the page.",
   retryLocation: "Try again",
+  reloadPage: "Reload",
   locationRestored: "Your location is available again. Passengers can see you.",
   locationRequired:
     "We can't send you rides without your location. Allow location access in the browser, then try again.",
