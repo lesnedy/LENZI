@@ -937,6 +937,15 @@ to LENZI-DEV.
   driver-facing ride payload, which omits `rating` and `totalTrips`. Without
   the guard, a shared browser session could crash the panel with
   `Cannot read properties of undefined (reading 'toFixed')`.
+- **Dev-server crash fix.** On a cold build cache, opening `/admin` logged
+  `Next.js encountered the unstable value Date.now() while prerendering` and
+  `next dev` exited with code 1. `instant = false` relaxes instant-navigation
+  validation but the route still prerenders a static shell, and the Supabase
+  browser client created by the client component read `Date.now()` during that
+  pass. `apps/web/app/admin/page.tsx` now calls `await connection()` first, so
+  prerendering stops at the top of the route and the auth check and console
+  render only for a real request. Reproduced on a cleared `.next` cache before
+  the change and confirmed fixed after it.
 - **Checks.** `npm test` passes 12 files / 109 tests, and `npm run check`
   (shared tests, lint, typecheck and the production build) passes. Migration
   history on DEV is **20 versions, 0 pending**. Production was not contacted.
