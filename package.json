@@ -19,6 +19,7 @@
     "check": "npm run test:shared && npm run lint:web && npm run typecheck:web && npm run build:web"
   },
   "devDependencies": {
+    "@types/node": "^20.19.43",
     "typescript": "^5.9.3",
     "vitest": "^4.0.18"
   },
