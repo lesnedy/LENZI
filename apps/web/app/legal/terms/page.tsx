@@ -4,6 +4,9 @@ import { LegalDocument, LegalSection } from "@/components/legal/legal-document";
 export const metadata: Metadata = {
   title: "Terms of service",
   description: "The terms that govern use of the LENZI ride-hailing platform in Chunya, Tanzania.",
+  alternates: {
+    canonical: "/legal/terms",
+  },
 };
 
 export default function TermsPage() {

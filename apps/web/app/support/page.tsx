@@ -3,11 +3,16 @@ import Link from "next/link";
 import { Clock, Mail, MessageCircle, ShieldAlert } from "lucide-react";
 import { PageShell } from "@/components/site/page-shell";
 import { SupportForm } from "@/components/support/support-form";
+import { serializeJsonLd } from "@/lib/seo";
+import { getSiteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Support",
   description:
     "Get help with a LENZI ride, payment or driver account in Chunya. Open a support ticket or read common questions.",
+  alternates: {
+    canonical: "/support",
+  },
 };
 
 const FAQ = [
@@ -22,9 +27,9 @@ const FAQ = [
       "Cash is the supported method in the pilot. Mobile money options appear only after the operator has completed a verified payment provider integration. The app will never pretend a mobile money payment succeeded.",
   },
   {
-    question: "Why do I see an illustrative map?",
+    question: "How is my route and map shown?",
     answer:
-      "The pilot does not yet include a licensed routing and map tile provider. Coordinates are validated by the platform, but the map is a visual aid, not a navigation product. This is stated in the app.",
+      "The map uses OpenStreetMap tiles. The platform requests a road route from an OSRM-compatible routing service and prices the ride from that routed distance. If routing is temporarily unavailable, the app asks you to try again instead of estimating from a straight line.",
   },
   {
     question: "How are drivers verified?",
@@ -39,6 +44,21 @@ const FAQ = [
 ];
 
 export default function SupportPage() {
+  const siteUrl = getSiteUrl();
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    url: `${siteUrl}/support`,
+    mainEntity: FAQ.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+
   return (
     <PageShell>
       <div className="py-10 sm:py-14">
@@ -120,6 +140,10 @@ export default function SupportPage() {
           <SupportForm />
         </div>
       </div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+      />
     </PageShell>
   );
 }

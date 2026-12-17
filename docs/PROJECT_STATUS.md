@@ -1075,3 +1075,33 @@ sasa. Bei haiwezi kuhesabiwa" when a routing request slows down.
   console errors.
 - **Checks.** `npm test` passes 14 files / 120 tests; lint and typecheck pass.
   Production was not contacted.
+
+---
+
+## 24. Vercel hosting, AI discoverability and SEO (2026-12-17)
+
+Requested: prepare hosting on Vercel, make the platform readable by AI agents
+and search assistants (ChatGPT, Claude, Google and others), and improve SEO and
+performance.
+
+- **Hosting.** Added `apps/web/vercel.json` (Next.js framework, `jnb1`
+  Johannesburg region, closest to Tanzania) and step-by-step instructions in
+  `docs/VERCEL_DEPLOYMENT.md`. The actual Vercel import/deploy still requires the
+  owner's Vercel login and an approved environment; no deployment was performed.
+- **AI discoverability.** `/llms.txt` and `/llms-full.txt` provide concise and
+  full Markdown context in Kiswahili/English; `/robots.txt` explicitly allows
+  Googlebot, Google-Extended, Bingbot, GPTBot, OAI-SearchBot, ChatGPT-User,
+  ClaudeBot, Claude-SearchBot, PerplexityBot and other agents while blocking
+  `/admin`, `/auth` and `/api`; `/sitemap.xml` lists all public pages. The auth
+  proxy skips these metadata routes.
+- **SEO.** Home page emits `TaxiService` + `WebSite` JSON-LD, support page emits
+  `FAQPage` JSON-LD from the visible FAQ, every public page has a canonical URL,
+  and the stale "illustrative map" FAQ was updated to describe OpenStreetMap
+  and road routing. Site origin resolves from `NEXT_PUBLIC_SITE_URL`, then
+  Vercel production/preview URLs.
+- **Performance/security.** Enabled compression, disabled `X-Powered-By`, and
+  added `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+  `Permissions-Policy` and HSTS headers; existing `next/font` and `next/image`
+  optimizations remain.
+- **Checks.** `npm test` passes 15 files / 127 tests; lint, typecheck and build
+  pass. No production service was contacted.

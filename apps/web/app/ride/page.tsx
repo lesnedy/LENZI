@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: "Book a ride",
   description:
     "Request a boda, bajaji or car in Chunya. See the platform fare before you confirm and ride with a verified driver.",
+  alternates: {
+    canonical: "/ride",
+  },
 };
 
 export default function RidePage() {

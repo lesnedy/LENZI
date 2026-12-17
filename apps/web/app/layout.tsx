@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Manrope } from "next/font/google";
 import { LanguageProvider } from "@/providers/language-provider";
+import { getSiteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -18,16 +19,14 @@ const instrument = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  ),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "LENZI — Your Ride. Your Way.",
     template: "%s · LENZI",
   },
-  description:
-    "LENZI is a locally operated ride-hailing platform for Chunya, Mbeya. Boda, bajaji and cars with clear pricing, verified drivers and support in Kiswahili and English.",
-  applicationName: "LENZI",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  category: "transportation",
   keywords: [
     "LENZI",
     "ride hailing Tanzania",
@@ -36,8 +35,9 @@ export const metadata: Metadata = {
     "bajaji",
     "boda boda",
     "Tanzania transport",
+    "taxi Chunya",
   ],
-  authors: [{ name: "LENZI" }],
+  authors: [{ name: SITE_NAME }],
   openGraph: {
     title: "LENZI — Your Ride. Your Way.",
     description:
@@ -45,7 +45,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "sw_TZ",
     alternateLocale: ["en_TZ"],
-    siteName: "LENZI",
+    siteName: SITE_NAME,
+    url: "/",
   },
   twitter: {
     card: "summary_large_image",

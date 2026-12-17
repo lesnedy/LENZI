@@ -5,6 +5,9 @@ export const metadata: Metadata = {
   title: "Privacy notice",
   description:
     "How LENZI collects, uses and protects personal data for passengers and drivers in Chunya, Tanzania.",
+  alternates: {
+    canonical: "/legal/privacy",
+  },
 };
 
 export default function PrivacyPage() {
