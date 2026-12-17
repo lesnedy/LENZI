@@ -99,6 +99,8 @@ interface ActiveRide {
   finalFare: number | null;
   paymentMethod: string;
   paymentStatus: string | null;
+  paymentAmount: number | null;
+  paymentPaidAt: string | null;
   cancellationFee: number | null;
   counterpart: { fullName: string | null; phone: string | null } | null;
 }
@@ -145,6 +147,7 @@ export function DriverConsole() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [locationState, setLocationState] = useState<
     "checking" | "device" | "last_known" | "unavailable"
   >("checking");
@@ -292,6 +295,20 @@ export function DriverConsole() {
     const { data } = await supabase.rpc("get_driver_offers");
     setOffers((data as OfferRow[] | null) ?? []);
   }, [supabase]);
+
+  const refreshDashboard = useCallback(async () => {
+    if (!supabase || !userId) return;
+    setRefreshing(true);
+    setActionError(null);
+    try {
+      await loadOffers();
+      await loadDriver();
+    } catch (caught) {
+      setActionError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setRefreshing(false);
+    }
+  }, [supabase, userId, loadOffers, loadDriver]);
 
   useEffect(() => {
     if (!supabase || !driver || driver.approval_status !== "approved") return;
@@ -508,6 +525,7 @@ export function DriverConsole() {
         setActionError(error.message);
         return;
       }
+      if (action === "cash") setActionMessage(t.rideSettled);
       await loadDriver();
     } finally {
       setBusy(null);
@@ -660,6 +678,19 @@ export function DriverConsole() {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => void refreshDashboard()}
+              disabled={refreshing}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-sage-300 bg-white px-4 text-[12px] font-bold text-graphite-600 hover:border-ink disabled:opacity-60"
+            >
+              {refreshing ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <RefreshCw size={13} />
+              )}
+              {t.refresh}
+            </button>
             <button
               type="button"
               onClick={signOut}
@@ -962,13 +993,28 @@ export function DriverConsole() {
 
             <div className="space-y-6">
               <section className="rounded-3xl border border-sage-200 bg-white p-5 sm:p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-extrabold text-ink">{t.activeRide}</h2>
-                  {activeRide && (
-                    <span className="rounded-full bg-sage-100 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-graphite-600">
-                      {STATUS_LABEL[activeRide.status][language]}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {activeRide && (
+                      <span className="rounded-full bg-sage-100 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-graphite-600">
+                        {STATUS_LABEL[activeRide.status][language]}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void refreshDashboard()}
+                      disabled={refreshing}
+                      aria-label={t.refresh}
+                      className="grid h-8 w-8 place-items-center rounded-full border border-sage-300 text-graphite-500 hover:border-ink hover:text-deep disabled:opacity-60"
+                    >
+                      {refreshing ? (
+                        <Loader2 size={13} className="animate-spin" />
+                      ) : (
+                        <RefreshCw size={13} />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 {!activeRide ? (
@@ -1019,6 +1065,15 @@ export function DriverConsole() {
                         </p>
                         <p className="mt-1 text-[13px] font-bold capitalize text-ink">
                           {activeRide.paymentMethod.replace("_", " ")}
+                          {activeRide.paymentStatus
+                            ? ` · ${
+                                activeRide.paymentStatus === "paid"
+                                  ? t.paymentPaid
+                                  : activeRide.paymentStatus === "pending"
+                                    ? t.paymentPending
+                                    : activeRide.paymentStatus
+                              }`
+                            : ""}
                         </p>
                       </div>
                     </div>
@@ -1124,6 +1179,7 @@ function RideActions({
 
   if (ride.status === "completed") {
     const paid = ride.paymentStatus === "paid";
+    const amount = Number(ride.paymentAmount ?? ride.finalFare ?? ride.estimatedFare ?? 0);
     return (
       <div className="mt-5">
         {ride.paymentMethod === "cash" && !paid ? (
@@ -1134,12 +1190,12 @@ function RideActions({
             className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-leaf text-[13px] font-bold text-ink hover:bg-deep hover:text-white disabled:opacity-60"
           >
             {busy === "cash" ? <Loader2 size={14} className="animate-spin" /> : <Banknote size={14} />}
-            {t.confirmCash}
+            {t.confirmCash} · {formatTzs(amount, language)}
           </button>
         ) : (
           <p className="flex items-center gap-2 rounded-xl bg-leaf/10 px-3 py-2.5 text-[12px] font-semibold text-deep">
             <Check size={14} />
-            {t.rideSettled}
+            {t.rideSettled} {formatTzs(amount, language)}
           </p>
         )}
       </div>
@@ -1645,6 +1701,9 @@ const SW = {
   completeRide: "Kamilisha safari",
   confirmCash: "Thibitisha malipo ya taslimu",
   rideSettled: "Safari imelipwa.",
+  refresh: "Sasisha",
+  paymentPaid: "imelipwa",
+  paymentPending: "inasubiri",
   earnings: "Mapato",
   availableBalance: "Salio linalopatikana",
   payoutsViaSupport: "Malipo kwa msaada",
@@ -1747,6 +1806,9 @@ const EN: typeof SW = {
   completeRide: "Complete ride",
   confirmCash: "Confirm cash payment",
   rideSettled: "Ride settled.",
+  refresh: "Refresh",
+  paymentPaid: "paid",
+  paymentPending: "pending",
   earnings: "Earnings",
   availableBalance: "Available balance",
   payoutsViaSupport: "Payouts via support",

@@ -70,8 +70,8 @@ path.
 
 ### 3.1 Migrations applied to LENZI-DEV
 
-Five were applied on **2026-12-13** and six on **2026-12-14/15** through
-`supabase db push`; all are recorded in
+Five were applied on **2026-12-13**, six on **2026-12-14/15** and one on
+**2026-12-17** through `supabase db push`; all are recorded in
 `supabase_migrations.schema_migrations`. None is applied to Production.
 
 | File | Purpose | Status |
@@ -89,10 +89,11 @@ Five were applied on **2026-12-13** and six on **2026-12-14/15** through
 | `20261214130000_nearby_drivers_and_preferred_booking.sql` | Add the sanitised `get_nearby_drivers()` RPC, an optional preferred driver on `request_ride`, vehicle category in `get_ride_detail`, and automatic document approval when a driver is approved | Applied to DEV |
 | `20261215120000_road_distance_fares.sql` | Price rides from routed road distance and duration, keep displacement only as a sanity bound, and add the server-side OSRM distance proxy | Applied to DEV |
 | `20261215130000_driver_online_location_heartbeat.sql` | Add atomic `go_online()` with a last-known fallback and `refresh_driver_location()` so an online driver stays discoverable when geolocation is blocked | Applied to DEV |
+| `20261217120000_cash_payment_confirmation.sql` | Let the passenger or assigned driver confirm a cash payment after completion, expose payment amount/paid time on ride detail, and add confirmed/pending payment totals to admin metrics | Applied to DEV |
 
-All thirteen are additive or `create or replace` and change no table row (except
+All fourteen are additive or `create or replace` and change no table row (except
 the intended fare-rule rows), policy, storage object or enum. Migration
-history on DEV now records **22 versions, 0 pending**.
+history on DEV now records **23 versions, 0 pending**.
 
 ### 3.2 ACL matrix (after the security remediation)
 
@@ -231,8 +232,10 @@ Considerations before enabling:
 1. `complete_ride` computes the final fare, commission and driver earnings,
    writes them to `rides`, creates a `pending` `payments` row and a `pending`
    `driver_earnings` row.
-2. `confirm_cash_payment` marks the cash payment paid and makes the earning
-   `available`.
+2. `confirm_cash_payment` (passenger or assigned driver) marks the cash payment
+   paid and makes the earning `available`; it is accepted only after the ride is
+   `completed`. Both parties and the admin dashboard see the payment amount and
+   status.
 3. `get_driver_summary` reports `availableBalance` as the sum of `available`
    earnings.
 4. `admin_review_payout` moves an existing payout between `processing`, `paid`,

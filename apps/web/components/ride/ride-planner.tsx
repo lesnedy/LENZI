@@ -94,6 +94,8 @@ interface RideDetail {
   finalFare: number | null;
   paymentMethod: string;
   paymentStatus: string | null;
+  paymentAmount: number | null;
+  paymentPaidAt: string | null;
   cancellationFee: number | null;
   counterpart: {
     fullName: string | null;
@@ -276,6 +278,7 @@ export function RidePlanner() {
   const [nearbyState, setNearbyState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [preferredDriverId, setPreferredDriverId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -350,6 +353,27 @@ export function RidePlanner() {
       });
       if (!error && data) {
         setRide(data as RideDetail);
+      }
+    },
+    [supabase],
+  );
+
+  const refreshRide = useCallback(
+    async (rideId: string) => {
+      if (!supabase) return;
+      setRefreshing(true);
+      setActionError(null);
+      try {
+        const { data, error } = await supabase.rpc("get_ride_detail", {
+          p_ride_id: rideId,
+        });
+        if (error) {
+          setActionError(error.message);
+          return;
+        }
+        if (data) setRide(data as RideDetail);
+      } finally {
+        setRefreshing(false);
       }
     },
     [supabase],
@@ -607,6 +631,24 @@ export function RidePlanner() {
     }
   }
 
+  async function confirmCashPayment() {
+    if (!supabase || !ride) return;
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      const { error } = await supabase.rpc("confirm_cash_payment", {
+        p_ride_id: ride.id,
+      });
+      if (error) {
+        setActionError(error.message);
+        return;
+      }
+      await loadRide(ride.id);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   function resetRide() {
     setRide(null);
     setQuote(null);
@@ -685,8 +727,10 @@ export function RidePlanner() {
           <RideStatusPanel
             ride={ride}
             language={language}
-            onRefresh={() => void loadRide(ride.id)}
+            onRefresh={() => void refreshRide(ride.id)}
+            refreshing={refreshing}
             onCancel={cancelRide}
+            onConfirmCash={confirmCashPayment}
             onReset={resetRide}
             busy={submitting}
             error={actionError}
@@ -1171,7 +1215,9 @@ function RideStatusPanel({
   ride,
   language,
   onRefresh,
+  refreshing,
   onCancel,
+  onConfirmCash,
   onReset,
   busy,
   error,
@@ -1179,7 +1225,9 @@ function RideStatusPanel({
   ride: RideDetail;
   language: Language;
   onRefresh: () => void;
+  refreshing: boolean;
   onCancel: () => void;
+  onConfirmCash: () => void;
   onReset: () => void;
   busy: boolean;
   error: string | null;
@@ -1189,6 +1237,12 @@ function RideStatusPanel({
   const terminal = ["completed", "cancelled", "no_driver_found"].includes(ride.status);
   const active = !terminal;
   const fare = ride.finalFare ?? ride.estimatedFare;
+  const paymentStatusLabel =
+    ride.paymentStatus === "paid"
+      ? t.paymentPaid
+      : ride.paymentStatus === "pending"
+        ? t.paymentPending
+        : ride.paymentStatus ?? t.cash;
   const approachKm = ride.driverLocation
     ? distanceKmBetween(ride.driverLocation, ride.pickup)
     : null;
@@ -1227,16 +1281,20 @@ function RideStatusPanel({
               {t.rideId}: {ride.id.slice(0, 8).toUpperCase()}
             </p>
           </div>
-          {active && (
-            <button
-              type="button"
-              onClick={onRefresh}
-              aria-label={t.refresh}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-sage-300 text-graphite-500 hover:border-ink hover:text-deep"
-            >
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            aria-label={t.refresh}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-sage-300 px-3 text-[11px] font-bold text-graphite-500 hover:border-ink hover:text-deep disabled:opacity-60"
+          >
+            {refreshing ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
               <RefreshCw size={15} />
-            </button>
-          )}
+            )}
+            {t.refresh}
+          </button>
         </div>
 
         <div className="mt-6 space-y-4">
@@ -1254,11 +1312,30 @@ function RideStatusPanel({
 
         <div className="mt-6 grid grid-cols-2 gap-3">
           <Stat label={t.fareLabel} value={fare ? formatTzs(fare, language) : "—"} />
-          <Stat
-            label={t.paymentLabel}
-            value={ride.paymentStatus ? `${t.cash} · ${ride.paymentStatus}` : t.cash}
-          />
+          <Stat label={t.paymentLabel} value={`${t.cash} · ${paymentStatusLabel}`} />
         </div>
+
+        {ride.status === "completed" && ride.paymentMethod === "cash" && (
+          <div className="mt-4">
+            {ride.paymentStatus === "paid" ? (
+              <p className="flex items-center gap-2 rounded-xl bg-leaf/10 px-3 py-2.5 text-[12px] font-semibold text-deep">
+                <Check size={14} />
+                {t.paymentConfirmed}{" "}
+                {formatTzs(Number(ride.paymentAmount ?? fare ?? 0), language)}
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={onConfirmCash}
+                disabled={busy}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-leaf text-[13px] font-bold text-ink hover:bg-deep hover:text-white disabled:opacity-60"
+              >
+                {busy ? <Loader2 size={14} className="animate-spin" /> : <Banknote size={14} />}
+                {t.confirmPaidDriver}
+              </button>
+            )}
+          </div>
+        )}
 
         {ride.counterpart && (
           <div className="mt-6 rounded-2xl border border-sage-200 bg-sage-50/60 p-4">
@@ -1567,6 +1644,10 @@ const SW = {
   refresh: "Sasisha",
   fareLabel: "Bei",
   paymentLabel: "Malipo",
+  paymentPaid: "imelipwa",
+  paymentPending: "inasubiri",
+  paymentConfirmed: "Malipo yamethibitishwa:",
+  confirmPaidDriver: "Thibitisha nimemlipa dereva",
   yourDriver: "Dereva wako",
   driverFallback: "Dereva wa LENZI",
   vehiclePending: "Taarifa za chombo zitathibitishwa",
@@ -1658,6 +1739,10 @@ const EN: typeof SW = {
   refresh: "Refresh",
   fareLabel: "Fare",
   paymentLabel: "Payment",
+  paymentPaid: "paid",
+  paymentPending: "pending",
+  paymentConfirmed: "Payment confirmed:",
+  confirmPaidDriver: "Confirm I paid the driver",
   yourDriver: "Your driver",
   driverFallback: "LENZI driver",
   vehiclePending: "Vehicle details will be confirmed",

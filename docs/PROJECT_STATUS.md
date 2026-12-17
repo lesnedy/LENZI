@@ -1105,3 +1105,49 @@ performance.
   optimizations remain.
 - **Checks.** `npm test` passes 15 files / 127 tests; lint, typecheck and build
   pass. No production service was contacted.
+
+---
+
+## 25. Cash payment confirmation, admin payment amount and refresh (2026-12-17)
+
+Requested: activate cash-payment confirmation after the passenger pays the
+driver, show the payment amount on the admin dashboard, and make the refresh
+button work in every part of the system, especially after a completed journey.
+Migration `20261217120000_cash_payment_confirmation.sql` was added and applied
+to LENZI-DEV.
+
+- **Cash confirmation.** `confirm_cash_payment` now accepts the ride passenger
+  or the assigned driver (NULL-safe participant check) and still refuses any
+  ride that is not `completed`, any non-cash ride, and any payment already
+  refunded. It writes `paid` / `paid_at` once, keeps the idempotent
+  `cash:<ride_id>` reference, makes the matching earning `available` unless
+  reversed, and returns the payment id, amount and paid time.
+- **Passenger and driver UI.** The passenger panel shows a
+  **Thibitisha nimemlipa dereva** / **Confirm I paid the driver** action on a
+  completed unpaid cash ride and shows the confirmed amount afterwards. The
+  driver keeps **Confirm cash payment** and now sees the amount and payment
+  status. `get_ride_detail` exposes `paymentAmount` and `paymentPaidAt`.
+- **Admin dashboard.** `admin_dashboard_metrics` adds
+  `confirmedPaymentAmount`, `confirmedPaymentsCount`, `pendingPaymentAmount`
+  and `pendingPaymentsCount`. The overview and finance tabs show confirmed and
+  pending payment cards, the rides table has a payment-amount column with
+  payment status, and the finance tab lists recent payments with paid amounts
+  and confirmation times.
+- **Refresh buttons.** The passenger ride panel now keeps its **Sasisha** /
+  **Refresh** button visible on completed, cancelled and `no_driver_found`
+  rides and reports refresh errors. The driver console gained a dashboard
+  refresh button (header and active-ride card) that reloads offers, profile,
+  summary and ride detail. The admin refresh reloads metrics, payments, rides,
+  payouts and the other reference data.
+- **Verified on DEV.** A transactional test (rolled back) inserted a completed
+  test ride: `complete_ride` returned `paymentStatus = pending` and
+  `paymentAmount = 25250`; an unrelated user was rejected with `42501`; the
+  passenger confirmed payment (`status = paid`, amount `25250`), the driver
+  reconfirmed idempotently, `get_ride_detail` returned the paid amount/time,
+  the earning became `available` (net `21462`), and admin metrics reported
+  `confirmedPaymentAmount = 25250` with `confirmedPaymentsCount = 1` and zero
+  pending. No test rows remain on DEV (0 completed rides, 0 payments,
+  0 earnings).
+- **Checks.** `npm test` passes 16 files / 135 tests; lint, typecheck and
+  `npm run check` pass. Migration history on DEV is **23 versions, 0 pending**.
+  Production was not contacted.

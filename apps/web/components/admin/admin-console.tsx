@@ -41,6 +41,10 @@ interface Metrics {
   grossBookingValue: number;
   platformRevenue: number;
   driverEarnings: number;
+  confirmedPaymentAmount: number;
+  confirmedPaymentsCount: number;
+  pendingPaymentAmount: number;
+  pendingPaymentsCount: number;
   pendingPayouts: number;
 }
 
@@ -94,6 +98,16 @@ interface RideRow {
   requested_at: string;
   passenger_id: string;
   driver_id: string | null;
+}
+
+interface PaymentRow {
+  id: string;
+  ride_id: string;
+  amount: number;
+  method: string;
+  status: string;
+  paid_at: string | null;
+  created_at: string;
 }
 
 interface PayoutRow {
@@ -183,6 +197,7 @@ export function AdminConsole() {
   const [series, setSeries] = useState<RevenueDay[]>([]);
   const [drivers, setDrivers] = useState<DriverRow[]>([]);
   const [rides, setRides] = useState<RideRow[]>([]);
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [payouts, setPayouts] = useState<PayoutRow[]>([]);
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
@@ -232,6 +247,7 @@ export function AdminConsole() {
         { data: seriesData },
         { data: driverData },
         { data: rideData },
+        { data: paymentData },
         { data: payoutData },
         { data: ticketData },
         { data: auditData },
@@ -252,6 +268,11 @@ export function AdminConsole() {
           )
           .order("requested_at", { ascending: false })
           .limit(20),
+        supabase
+          .from("payments")
+          .select("id, ride_id, amount, method, status, paid_at, created_at")
+          .order("created_at", { ascending: false })
+          .limit(30),
         supabase
           .from("payouts")
           .select("id, driver_id, amount, status, method, requested_at")
@@ -274,6 +295,7 @@ export function AdminConsole() {
       if (metricsData) setMetrics(metricsData as Metrics);
       setSeries((seriesData as RevenueDay[] | null) ?? []);
       setRides((rideData as RideRow[] | null) ?? []);
+      setPayments((paymentData as PaymentRow[] | null) ?? []);
       setPayouts((payoutData as PayoutRow[] | null) ?? []);
       setTickets((ticketData as TicketRow[] | null) ?? []);
       setAudit((auditData as AuditRow[] | null) ?? []);
@@ -564,6 +586,7 @@ export function AdminConsole() {
             series={series}
             drivers={drivers}
             rides={rides}
+            payments={payments}
             audit={audit}
             language={language}
           />
@@ -590,11 +613,12 @@ export function AdminConsole() {
           />
         )}
 
-        {tab === "rides" && <RidesTab rides={rides} language={language} />}
+        {tab === "rides" && <RidesTab rides={rides} payments={payments} language={language} />}
 
         {tab === "finance" && (
           <FinanceTab
             payouts={payouts}
+            payments={payments}
             metrics={metrics}
             language={language}
             busy={busy}
@@ -608,11 +632,23 @@ export function AdminConsole() {
   );
 }
 
+function latestPaymentsByRide(payments: PaymentRow[]) {
+  const map = new Map<string, PaymentRow>();
+  for (const payment of payments) {
+    const current = map.get(payment.ride_id);
+    if (!current || payment.created_at > current.created_at) {
+      map.set(payment.ride_id, payment);
+    }
+  }
+  return map;
+}
+
 function Overview({
   metrics,
   series,
   drivers,
   rides,
+  payments,
   audit,
   language,
 }: {
@@ -620,16 +656,18 @@ function Overview({
   series: RevenueDay[];
   drivers: DriverRow[];
   rides: RideRow[];
+  payments: PaymentRow[];
   audit: AuditRow[];
   language: Language;
 }) {
   const t = language === "sw" ? SW : EN;
   const max = Math.max(1, ...series.map((day) => Number(day.gross)));
   const pending = drivers.filter((driver) => driver.approval_status === "pending");
+  const paymentByRide = latestPaymentsByRide(payments);
 
   return (
     <div className="mt-6 space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <MetricCard
           icon={<Activity size={16} />}
           label={t.activeRides}
@@ -647,6 +685,19 @@ function Overview({
           label={t.grossBookingValue}
           value={formatTzs(metrics?.grossBookingValue ?? 0, language)}
           hint={`${formatTzs(metrics?.platformRevenue ?? 0, language)} ${t.commission}`}
+        />
+        <MetricCard
+          icon={<Wallet size={16} />}
+          label={t.confirmedPayments}
+          value={formatTzs(metrics?.confirmedPaymentAmount ?? 0, language)}
+          hint={`${metrics?.confirmedPaymentsCount ?? 0} ${t.paidPayments}`}
+        />
+        <MetricCard
+          icon={<Banknote size={16} />}
+          label={t.pendingPayments}
+          value={formatTzs(metrics?.pendingPaymentAmount ?? 0, language)}
+          hint={`${metrics?.pendingPaymentsCount ?? 0} ${t.pendingPaymentsCount}`}
+          tone={metrics?.pendingPaymentsCount ? "amber" : undefined}
         />
         <MetricCard
           icon={<AlertTriangle size={16} />}
@@ -725,26 +776,35 @@ function Overview({
         <section className="rounded-3xl border border-sage-200 bg-white p-5 sm:p-6">
           <h2 className="text-sm font-extrabold text-ink">{t.recentRides}</h2>
           <ul className="mt-4 space-y-2">
-            {rides.slice(0, 6).map((ride) => (
-              <li key={ride.id} className="flex items-center justify-between gap-3 border-b border-sage-100 pb-2 last:border-0">
-                <div className="min-w-0">
-                  <p className="truncate text-[12px] font-semibold text-ink">
-                    {ride.pickup_address} → {ride.dropoff_address}
-                  </p>
-                  <p className="text-[10px] text-graphite-400">
-                    {new Date(ride.requested_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-TZ")}
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    "shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase",
-                    STATUS_TONE[ride.status] ?? "bg-sage-100 text-graphite-500",
-                  )}
-                >
-                  {ride.status}
-                </span>
-              </li>
-            ))}
+            {rides.slice(0, 6).map((ride) => {
+              const payment = paymentByRide.get(ride.id);
+              const amount = Number(
+                payment?.amount ?? ride.final_fare ?? ride.estimated_fare ?? 0,
+              );
+              return (
+                <li key={ride.id} className="flex items-center justify-between gap-3 border-b border-sage-100 pb-2 last:border-0">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12px] font-semibold text-ink">
+                      {ride.pickup_address} → {ride.dropoff_address}
+                    </p>
+                    <p className="text-[10px] text-graphite-400">
+                      {new Date(ride.requested_at).toLocaleString(language === "sw" ? "sw-TZ" : "en-TZ")}
+                      {" · "}
+                      {formatTzs(amount, language)}
+                      {payment ? ` · ${payment.status}` : ""}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase",
+                      STATUS_TONE[ride.status] ?? "bg-sage-100 text-graphite-500",
+                    )}
+                  >
+                    {ride.status}
+                  </span>
+                </li>
+              );
+            })}
             {rides.length === 0 && (
               <li className="text-[12px] text-graphite-400">{t.noData}</li>
             )}
@@ -1193,52 +1253,83 @@ function PricingTab({
   );
 }
 
-function RidesTab({ rides, language }: { rides: RideRow[]; language: Language }) {
+function RidesTab({
+  rides,
+  payments,
+  language,
+}: {
+  rides: RideRow[];
+  payments: PaymentRow[];
+  language: Language;
+}) {
   const t = language === "sw" ? SW : EN;
+  const paymentByRide = latestPaymentsByRide(payments);
   return (
     <section className="mt-6 rounded-3xl border border-sage-200 bg-white p-5 sm:p-6">
       <h2 className="text-sm font-extrabold text-ink">{t.recentRides}</h2>
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left">
+        <table className="w-full min-w-[860px] text-left">
           <thead>
             <tr className="border-b border-sage-200 text-[10px] uppercase tracking-[0.12em] text-graphite-400">
               <th className="pb-2 font-bold">{t.route}</th>
               <th className="pb-2 font-bold">{t.status}</th>
               <th className="pb-2 font-bold">{t.payment}</th>
+              <th className="pb-2 text-right font-bold">{t.paymentAmount}</th>
               <th className="pb-2 text-right font-bold">{t.fare}</th>
               <th className="pb-2 text-right font-bold">{t.requested}</th>
             </tr>
           </thead>
           <tbody>
-            {rides.map((ride) => (
-              <tr key={ride.id} className="border-b border-sage-100 text-[12px] last:border-0">
-                <td className="max-w-[280px] truncate py-2.5 font-semibold text-ink">
-                  {ride.pickup_address} → {ride.dropoff_address}
-                </td>
-                <td className="py-2.5">
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase",
-                      STATUS_TONE[ride.status] ?? "bg-sage-100 text-graphite-500",
+            {rides.map((ride) => {
+              const payment = paymentByRide.get(ride.id);
+              return (
+                <tr key={ride.id} className="border-b border-sage-100 text-[12px] last:border-0">
+                  <td className="max-w-[260px] truncate py-2.5 font-semibold text-ink">
+                    {ride.pickup_address} → {ride.dropoff_address}
+                  </td>
+                  <td className="py-2.5">
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase",
+                        STATUS_TONE[ride.status] ?? "bg-sage-100 text-graphite-500",
+                      )}
+                    >
+                      {ride.status}
+                    </span>
+                  </td>
+                  <td className="py-2.5">
+                    <p className="capitalize text-graphite-500">
+                      {ride.payment_method.replace("_", " ")}
+                    </p>
+                    {payment && (
+                      <span
+                        className={cn(
+                          "mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase",
+                          STATUS_TONE[payment.status] ?? "bg-sage-100 text-graphite-500",
+                        )}
+                      >
+                        {payment.status}
+                      </span>
                     )}
-                  >
-                    {ride.status}
-                  </span>
-                </td>
-                <td className="py-2.5 capitalize text-graphite-500">
-                  {ride.payment_method.replace("_", " ")}
-                </td>
-                <td className="py-2.5 text-right font-semibold text-ink">
-                  {formatTzs(Number(ride.final_fare ?? ride.estimated_fare ?? 0), language)}
-                </td>
-                <td className="py-2.5 text-right text-graphite-400">
-                  {new Date(ride.requested_at).toLocaleDateString(language === "sw" ? "sw-TZ" : "en-TZ")}
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="py-2.5 text-right font-semibold text-deep">
+                    {formatTzs(
+                      Number(payment?.amount ?? ride.final_fare ?? ride.estimated_fare ?? 0),
+                      language,
+                    )}
+                  </td>
+                  <td className="py-2.5 text-right font-semibold text-ink">
+                    {formatTzs(Number(ride.final_fare ?? ride.estimated_fare ?? 0), language)}
+                  </td>
+                  <td className="py-2.5 text-right text-graphite-400">
+                    {new Date(ride.requested_at).toLocaleDateString(language === "sw" ? "sw-TZ" : "en-TZ")}
+                  </td>
+                </tr>
+              );
+            })}
             {rides.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-10 text-center text-[12px] text-graphite-400">
+                <td colSpan={6} className="py-10 text-center text-[12px] text-graphite-400">
                   {t.noData}
                 </td>
               </tr>
@@ -1252,12 +1343,14 @@ function RidesTab({ rides, language }: { rides: RideRow[]; language: Language })
 
 function FinanceTab({
   payouts,
+  payments,
   metrics,
   language,
   busy,
   onReview,
 }: {
   payouts: PayoutRow[];
+  payments: PaymentRow[];
   metrics: Metrics | null;
   language: Language;
   busy: string | null;
@@ -1266,7 +1359,7 @@ function FinanceTab({
   const t = language === "sw" ? SW : EN;
   return (
     <div className="mt-6 space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           icon={<Banknote size={16} />}
           label={t.platformRevenue}
@@ -1278,12 +1371,57 @@ function FinanceTab({
           value={formatTzs(metrics?.driverEarnings ?? 0, language)}
         />
         <MetricCard
+          icon={<Wallet size={16} />}
+          label={t.confirmedPayments}
+          value={formatTzs(metrics?.confirmedPaymentAmount ?? 0, language)}
+          hint={`${metrics?.confirmedPaymentsCount ?? 0} ${t.paidPayments}`}
+        />
+        <MetricCard
           icon={<AlertTriangle size={16} />}
           label={t.pendingPayouts}
           value={formatTzs(metrics?.pendingPayouts ?? 0, language)}
           tone={metrics?.pendingPayouts ? "amber" : undefined}
         />
       </div>
+
+      <section className="rounded-3xl border border-sage-200 bg-white p-5 sm:p-6">
+        <h2 className="text-sm font-extrabold text-ink">{t.recentPayments}</h2>
+        <div className="mt-4 space-y-2">
+          {payments.slice(0, 15).map((payment) => (
+            <div
+              key={payment.id}
+              className="flex items-center justify-between gap-3 rounded-xl border border-sage-200 px-3 py-2.5"
+            >
+              <div className="min-w-0">
+                <p className="text-[12px] font-bold text-ink">
+                  {formatTzs(Number(payment.amount), language)}
+                </p>
+                <p className="text-[10px] text-graphite-400">
+                  {payment.ride_id.slice(0, 8)} · {payment.method.replace("_", " ")}
+                  {payment.paid_at
+                    ? ` · ${new Date(payment.paid_at).toLocaleString(
+                        language === "sw" ? "sw-TZ" : "en-TZ",
+                      )}`
+                    : ""}
+                </p>
+              </div>
+              <span
+                className={cn(
+                  "shrink-0 rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase",
+                  STATUS_TONE[payment.status] ?? "bg-sage-100 text-graphite-500",
+                )}
+              >
+                {payment.status}
+              </span>
+            </div>
+          ))}
+          {payments.length === 0 && (
+            <p className="rounded-xl border border-dashed border-sage-300 px-3 py-10 text-center text-[12px] text-graphite-400">
+              {t.noPayments}
+            </p>
+          )}
+        </div>
+      </section>
 
       <section className="rounded-3xl border border-sage-200 bg-white p-5 sm:p-6">
         <h2 className="text-sm font-extrabold text-ink">{t.payoutQueue}</h2>
@@ -1512,6 +1650,13 @@ const SW = {
   approved: "wameidhinishwa",
   grossBookingValue: "Thamani ya jumla",
   commission: "kamishini",
+  confirmedPayments: "Malipo yaliyothibitishwa",
+  pendingPayments: "Malipo yanayosubiri",
+  paidPayments: "yamelipwa",
+  pendingPaymentsCount: "yanasubiri",
+  recentPayments: "Malipo ya hivi karibuni",
+  noPayments: "Hakuna malipo bado.",
+  paymentAmount: "Kiasi cha malipo",
   pendingDrivers: "Madereva wanasubiri",
   payouts: "malipo",
   revenue14: "Mapato · siku 14",
@@ -1610,6 +1755,13 @@ const EN: typeof SW = {
   approved: "approved",
   grossBookingValue: "Gross booking value",
   commission: "commission",
+  confirmedPayments: "Confirmed payments",
+  pendingPayments: "Pending payments",
+  paidPayments: "paid",
+  pendingPaymentsCount: "pending",
+  recentPayments: "Recent payments",
+  noPayments: "No payments yet.",
+  paymentAmount: "Payment amount",
   pendingDrivers: "Drivers pending",
   payouts: "payouts",
   revenue14: "Revenue · last 14 days",
