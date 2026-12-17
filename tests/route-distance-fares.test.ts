@@ -18,6 +18,11 @@ const routeHandler = readFileSync(
   "utf8",
 );
 
+const plannerSource = readFileSync(
+  join(repoRoot, "apps", "web", "components", "ride", "ride-planner.tsx"),
+  "utf8",
+);
+
 describe("road-distance fares", () => {
   it("replaces the displacement-only quote_ride overload", () => {
     expect(sql).toMatch(
@@ -67,5 +72,20 @@ describe("road-distance fares", () => {
     expect(routeHandler).toMatch(/\/route\/v1\/driving\//);
     expect(routeHandler).toMatch(/AbortSignal\.timeout/);
     expect(routeHandler).toMatch(/source: "osrm"/);
+  });
+
+  it("races routing providers and keeps a stale route when all are down", () => {
+    expect(routeHandler).toMatch(/process\.env\.ROUTING_FALLBACK_URLS/);
+    expect(routeHandler).toMatch(/https:\/\/routing\.openstreetmap\.de\/routed-car/);
+    expect(routeHandler).toMatch(/Promise\.any/);
+    expect(routeHandler).toMatch(/setDefaultResultOrder\("ipv4first"\)/);
+    expect(routeHandler).toMatch(/"X-Route-Cache": "stale"/);
+  });
+
+  it("retries the route once and offers a manual retry in the planner", () => {
+    expect(plannerSource).toMatch(/setQuoteAttempt\(\(attempt\) => attempt \+ 1\)/);
+    expect(plannerSource).toMatch(/language, quoteAttempt\]\)/);
+    expect(plannerSource).toMatch(/let route = await loadRoute\(\);/);
+    expect(plannerSource).toMatch(/\{t\.retryQuote\}/);
   });
 });

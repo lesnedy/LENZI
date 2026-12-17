@@ -269,6 +269,7 @@ export function RidePlanner() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteState, setQuoteState] = useState<"idle" | "loading" | "error">("idle");
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [promo, setPromo] = useState("");
   const [ride, setRide] = useState<RideDetail | null>(null);
   const [nearbyDrivers, setNearbyDrivers] = useState<NearbyDriver[]>([]);
@@ -448,34 +449,46 @@ export function RidePlanner() {
         dropoffLng: String(dropoff.lng),
       });
 
-      let routeDistanceKm: number;
-      let routeDurationMin: number | null;
-      try {
-        const response = await fetch(`/api/route-distance?${params.toString()}`, {
-          cache: "no-store",
-        });
-        if (!response.ok) throw new Error("route unavailable");
-        const route = (await response.json()) as {
-          distanceKm?: unknown;
-          durationMin?: unknown;
-        };
-        if (typeof route.distanceKm !== "number" || !Number.isFinite(route.distanceKm)) {
-          throw new Error("route unavailable");
+      const loadRoute = async () => {
+        try {
+          const response = await fetch(`/api/route-distance?${params.toString()}`, {
+            cache: "no-store",
+          });
+          if (!response.ok) return null;
+          const route = (await response.json()) as {
+            distanceKm?: unknown;
+            durationMin?: unknown;
+          };
+          if (typeof route.distanceKm !== "number" || !Number.isFinite(route.distanceKm)) {
+            return null;
+          }
+          return {
+            distanceKm: route.distanceKm,
+            durationMin:
+              typeof route.durationMin === "number" && Number.isFinite(route.durationMin)
+                ? route.durationMin
+                : null,
+          };
+        } catch {
+          return null;
         }
-        routeDistanceKm = route.distanceKm;
-        routeDurationMin =
-          typeof route.durationMin === "number" && Number.isFinite(route.durationMin)
-            ? route.durationMin
-            : null;
-      } catch {
-        if (!active) return;
+      };
+
+      // Public routing servers are occasionally slow. Retry once before
+      // giving up, then offer a manual retry in the fare panel.
+      let route = await loadRoute();
+      if (!route && active) {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        if (active) route = await loadRoute();
+      }
+      if (!active) return;
+
+      if (!route) {
         setQuote(null);
         setQuoteState("error");
         setQuoteError(language === "sw" ? SW.routeUnavailable : EN.routeUnavailable);
         return;
       }
-
-      if (!active) return;
 
       const { data, error } = await supabase.rpc("quote_ride", {
         p_service_type_id: serviceId,
@@ -483,8 +496,8 @@ export function RidePlanner() {
         p_pickup_lng: pickup.lng,
         p_dropoff_lat: dropoff.lat,
         p_dropoff_lng: dropoff.lng,
-        p_route_distance_km: routeDistanceKm,
-        p_route_duration_min: routeDurationMin,
+        p_route_distance_km: route.distanceKm,
+        p_route_duration_min: route.durationMin,
       });
       if (!active) return;
       if (error) {
@@ -501,7 +514,7 @@ export function RidePlanner() {
       active = false;
       clearTimeout(timer);
     };
-  }, [supabase, pickup, dropoff, serviceId, servicesState, language]);
+  }, [supabase, pickup, dropoff, serviceId, servicesState, language, quoteAttempt]);
 
   function useMyLocation() {
     setGeoError(null);
@@ -1075,7 +1088,15 @@ export function RidePlanner() {
                   </>
                 ) : quoteState === "error" ? (
                   <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] leading-5 text-amber-900">
-                    {quoteError ?? t.quoteFailed}
+                    <p>{quoteError ?? t.quoteFailed}</p>
+                    <button
+                      type="button"
+                      onClick={() => setQuoteAttempt((attempt) => attempt + 1)}
+                      className="mt-2 inline-flex h-9 items-center gap-2 rounded-full border border-amber-300 bg-white px-4 text-[11px] font-extrabold text-amber-900 hover:border-amber-500"
+                    >
+                      <RefreshCw size={12} />
+                      {t.retryQuote}
+                    </button>
                   </div>
                 ) : (
                   <div className="mt-4 rounded-2xl border border-dashed border-sage-300 bg-sage-50/60 px-4 py-6 text-center text-[12px] leading-5 text-graphite-500">
@@ -1514,6 +1535,7 @@ const SW = {
   quotePrompt: "Weka mahali pa kuanzia na mwisho ili kuona bei.",
   quoteWaiting: "Tunatafuta kanuni ya bei kwa eneo hili…",
   quoteFailed: "Bei haikuweza kuhesabiwa kwa eneo hili.",
+  retryQuote: "Jaribu tena",
   signInToBook: "Ingia ili kuomba safari",
   confirm: "Thibitisha safari",
   requesting: "Tunatuma ombi…",
@@ -1603,6 +1625,7 @@ const EN: typeof SW = {
   quotePrompt: "Set a pickup and destination to see the fare.",
   quoteWaiting: "Looking up the fare rule for this area…",
   quoteFailed: "A fare could not be calculated for this area.",
+  retryQuote: "Try again",
   signInToBook: "Sign in to request a ride",
   confirm: "Confirm ride",
   requesting: "Sending request…",

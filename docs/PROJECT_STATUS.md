@@ -1048,3 +1048,30 @@ LENZI-DEV.
 - **Checks.** `npm test` passes 14 files / 118 tests; lint, typecheck and
   `npm run check` pass. Migration history on DEV is **22 versions, 0 pending**.
   Production was not contacted.
+
+---
+
+## 23. Reliable road-distance routing (2026-12-17)
+
+Requested: stop the ride planner showing "Umbali wa barabara haupatikani kwa
+sasa. Bei haiwezi kuhesabiwa" when a routing request slows down.
+
+- **Cause.** The server route queried only the OSRM public demo with a 7 s
+  timeout. Node's fetch intermittently stalled on that host while the FOSSGIS
+  OSRM car mirror answered the same route in under a second.
+- **Fix.** `apps/web/app/api/route-distance/route.ts` now races the primary
+  provider and an OSRM-compatible fallback list (`ROUTING_FALLBACK_URLS`,
+  default `https://routing.openstreetmap.de/routed-car`) in parallel, prefers
+  IPv4 DNS results, allows 8 s per provider, and caches routes for 30 minutes.
+  If every provider fails, a previously cached road distance is served instead
+  of blocking the fare. The planner retries once automatically and offers a
+  localised **Jaribu tena** / **Try again** button in the fare panel. No
+  displacement fallback was added; `quote_ride` remains authoritative.
+- **Verified on DEV.** For pickup (-8.52489, 33.39257) to drop-off (-8.5439,
+  33.43138), `/api/route-distance` returned `{"distanceKm":6.31,
+  "durationMin":7.9,"source":"osrm"}` and the subsequent `quote_ride` for
+  bajaji returned TZS 18,950 with `estimateSource = routed_road_distance`.
+  In the planner UI, map points quoted TZS 10,100 with no route error or
+  console errors.
+- **Checks.** `npm test` passes 14 files / 120 tests; lint and typecheck pass.
+  Production was not contacted.
